@@ -95,7 +95,7 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                   transition={{ duration: 0.28 }}
                   className="space-y-3"
                 >
-                  <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-nebula mb-2">
+                  <p className="inline-block font-mono text-[10.5px] uppercase tracking-[0.16em] text-starlight/85 bg-obsidian/75 border border-white/10 px-3 py-1 rounded-full backdrop-blur-sm mb-2">
                     Talk / Presentation [In-Person]
                   </p>
                   {TALKS.map((talk) => (

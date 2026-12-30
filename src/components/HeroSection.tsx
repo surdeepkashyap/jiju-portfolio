@@ -44,7 +44,10 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
         className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center"
       >
         {/* Left Column: Editorial Identity */}
-        <motion.div style={{ y: textParallaxY }} className="lg:col-span-7 flex flex-col items-start">
+        <motion.div
+          style={{ y: textParallaxY }}
+          className="lg:col-span-7 flex flex-col items-start [text-shadow:0_2px_18px_rgba(3,5,11,0.88)]"
+        >
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}

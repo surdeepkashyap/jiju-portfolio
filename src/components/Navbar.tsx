@@ -40,15 +40,18 @@ export function Navbar({ activeSection, motionEnabled, onToggleMotion }: NavbarP
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        {/* Monogram / Wordmark */}
+        {/* Profile Portrait Avatar + Name */}
         <a
           href="#hero"
           className="group flex items-center gap-2.5 focus:outline-none shrink-0"
           aria-label="Back to top"
         >
-          <span className="relative w-9 h-9 rounded-full flex items-center justify-center border border-gold-400/40 bg-obsidian/80 group-hover:border-gold-300 transition-colors">
-            <span className="absolute inset-1 rounded-full border border-cosmos-400/30 rotate-12" />
-            <span className="font-serif italic text-base text-gold-300 leading-none">SM</span>
+          <span className="relative w-9 h-9 rounded-full overflow-hidden border border-gold-400/50 bg-obsidian shadow-[0_0_16px_-4px_rgba(240,200,120,0.45)] group-hover:border-gold-300 transition-colors shrink-0">
+            <img
+              src={PROFILE.photoUrl}
+              alt={PROFILE.name}
+              className="w-full h-full object-cover object-top"
+            />
           </span>
           <div className="hidden sm:flex flex-col leading-none">
             <span className="font-serif text-lg tracking-tight text-starlight">
