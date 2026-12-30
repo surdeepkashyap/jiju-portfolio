@@ -1,0 +1,176 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: #03050b;
+    color: #eef3fb;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: #03050b;
+    overflow-x: clip;
+  }
+}
+
+@layer components {
+  .cosmic-panel {
+    background: linear-gradient(
+      145deg,
+      rgba(10, 16, 31, 0.86) 0%,
+      rgba(5, 9, 20, 0.82) 100%
+    );
+    border: 1px solid rgba(154, 184, 232, 0.16);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 20px 60px -24px rgba(0, 0, 0, 0.82),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .cosmic-panel-hover {
+    transition:
+      border-color 0.35s ease,
+      transform 0.35s ease,
+      box-shadow 0.35s ease,
+      background-color 0.35s ease;
+  }
+
+  .cosmic-panel-hover:hover {
+    border-color: rgba(240, 200, 120, 0.36);
+    box-shadow:
+      0 26px 70px -22px rgba(0, 0, 0, 0.85),
+      0 0 36px -14px rgba(240, 200, 120, 0.22),
+      inset 0 1px 0 0 rgba(250, 224, 170, 0.12);
+  }
+
+  .gold-gradient-text {
+    background: linear-gradient(125deg, #fff5de 0%, #f0c878 48%, #c9923d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .starlight-gradient-text {
+    background: linear-gradient(120deg, #ffffff 0%, #d9e7fb 52%, #8ec1ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .telemetry-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(240, 200, 120, 0.9);
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #040711;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(240, 200, 120, 0.45), rgba(114, 184, 255, 0.35));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(240, 200, 120, 0.75), rgba(114, 184, 255, 0.6));
+}
+
+/* Pure CSS fallback nebula & twinkling stars when WebGL is disabled/unavailable */
+.css-cosmos-fallback {
+  background:
+    radial-gradient(ellipse 65% 45% at 72% 28%, rgba(223, 174, 86, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 50% at 22% 55%, rgba(66, 148, 235, 0.13), transparent 68%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(45, 76, 140, 0.16), transparent 72%),
+    #03050b;
+}
+
+/* Subtle astronomical reticle crosshairs */
+.reticle-corner {
+  position: relative;
+}
+
+.reticle-corner::before,
+.reticle-corner::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: rgba(240, 200, 120, 0.42);
+}
+
+.reticle-corner::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid rgba(240, 200, 120, 0.55);
+  border-left: 1.5px solid rgba(240, 200, 120, 0.55);
+}
+
+.reticle-corner::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid rgba(114, 184, 255, 0.45);
+  border-right: 1.5px solid rgba(114, 184, 255, 0.45);
+}
+
+/* Range slider styling for the interactive Friedmann H(z) widget */
+input[type='range'].cosmos-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(114, 184, 255, 0.25), rgba(240, 200, 120, 0.45));
+  outline: none;
+}
+
+input[type='range'].cosmos-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f0c878;
+  border: 2px solid #03050b;
+  box-shadow: 0 0 14px rgba(240, 200, 120, 0.7);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type='range'].cosmos-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type='range'].cosmos-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f0c878;
+  border: 2px solid #03050b;
+  box-shadow: 0 0 14px rgba(240, 200, 120, 0.7);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
