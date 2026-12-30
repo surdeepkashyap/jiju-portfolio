@@ -163,12 +163,21 @@ const NEBULA_FRAG = /* glsl */ `
 const HORIZON_VERT = /* glsl */ `
   uniform float uTime;
   varying float vDist;
+  varying float vWave;
+  varying float vFunnel;
   void main() {
     vec3 pos = position;
     float d = length(pos.xz);
-    float ripple = 0.14 * sin(d * 0.55 - uTime * 0.75) * exp(-d * 0.035);
-    pos.y += -0.008 * d * d + ripple;
+    // Deep relativistic gravity well funnel + propagating quadrupole gravitational waves
+    float funnel = -3.35 / (0.78 + d * d * 0.088);
+    float angle = atan(pos.z, pos.x);
+    float gw = 0.34 * cos(2.0 * angle) * sin(d * 0.78 - uTime * 1.05)
+      * smoothstep(1.8, 6.2, d) * exp(-d * 0.036);
+    float breathe = 0.09 * sin(d * 0.42 - uTime * 0.55) * exp(-d * 0.025);
+    pos.y += funnel + gw + breathe;
     vDist = d;
+    vWave = gw;
+    vFunnel = clamp(abs(funnel) / 3.4, 0.0, 1.0);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -176,10 +185,22 @@ const HORIZON_VERT = /* glsl */ `
 const HORIZON_FRAG = /* glsl */ `
   uniform float uOpacity;
   varying float vDist;
+  varying float vWave;
+  varying float vFunnel;
   void main() {
-    float fade = smoothstep(28.0, 5.0, vDist) * smoothstep(0.8, 3.8, vDist);
-    vec3 col = mix(vec3(0.26, 0.56, 0.94), vec3(0.92, 0.74, 0.42), smoothstep(12.0, 3.0, vDist) * 0.55);
-    gl_FragColor = vec4(col, clamp(fade * uOpacity, 0.0, 0.5));
+    float fade = smoothstep(28.0, 5.2, vDist) * smoothstep(0.95, 2.5, vDist);
+    float crest = 0.5 + 0.5 * clamp(vWave * 3.8, -1.0, 1.0);
+    float goldWeight = clamp(
+      smoothstep(10.5, 2.2, vDist) * 0.88 + vFunnel * 0.48 + crest * 0.22,
+      0.0,
+      1.0
+    );
+    vec3 deepCyan = vec3(0.24, 0.56, 0.96);
+    vec3 brightGold = vec3(0.97, 0.80, 0.46);
+    vec3 col = mix(deepCyan, brightGold, goldWeight);
+    // Slightly boost brightness right along the gravity-well rim and GW wave crests
+    float boost = 1.0 + vFunnel * 0.45 + crest * 0.2;
+    gl_FragColor = vec4(col * boost, clamp(fade * uOpacity * (0.85 + vFunnel * 0.35), 0.0, 0.82));
   }
 `;
 
@@ -529,13 +550,13 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
     scene.add(webPoints);
     disposables.push(webNodeGeo, webNodeMat);
 
-    // ─── 5. Subtle Expanding FLRW Metric Horizon Grid ──────────────────
-    const horizonGeo = new THREE.PlaneGeometry(52, 52, 56, 56);
+    // ─── 5. Relativistic Warped Spacetime Fabric & GW Ripple Grid ──────
+    const horizonGeo = new THREE.PlaneGeometry(56, 56, 76, 76);
     horizonGeo.rotateX(-Math.PI / 2);
     const horizonMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uOpacity: { value: 0.16 },
+        uOpacity: { value: 0.36 },
       },
       vertexShader: HORIZON_VERT,
       fragmentShader: HORIZON_FRAG,
@@ -545,7 +566,7 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       blending: THREE.AdditiveBlending,
     });
     const horizonGrid = new THREE.Mesh(horizonGeo, horizonMat);
-    horizonGrid.position.set(0, -4.4, -6.0);
+    horizonGrid.position.set(initialWide ? 1.15 : 0, -2.35, -3.5);
     scene.add(horizonGrid);
     disposables.push(horizonGeo, horizonMat);
 
@@ -623,9 +644,16 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
 
       galaxyMat.uniforms.uOpacity.value = 0.88 * galaxyOpacity;
       corePlaneMat.uniforms.uOpacity.value = 0.56 * galaxyOpacity;
-      horizonMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.16, 0.06, s);
+      horizonMat.uniforms.uOpacity.value =
+        THREE.MathUtils.lerp(0.36, 0.14, s) + (s > 0.82 ? 0.06 : 0);
       webLineMat.opacity = THREE.MathUtils.lerp(0.13, 0.22, Math.sin(s * Math.PI));
       webNodeMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.45, 0.68, Math.sin(s * Math.PI));
+
+      // Gentle spacetime fabric drift & parallax tilt under the spiral galaxy
+      horizonGrid.position.x = THREE.MathUtils.lerp(isWide ? 1.15 : 0, isWide ? -1.4 : 0, Math.sin(s * Math.PI));
+      horizonGrid.position.z = THREE.MathUtils.lerp(-3.5, -5.6, s);
+      horizonGrid.position.y = THREE.MathUtils.lerp(-2.35, -3.5, Math.min(1, s * 1.35));
+      horizonGrid.rotation.z = Math.sin(elapsed * 0.18) * 0.02 + pointer.x * 0.02;
 
       // Smooth cosmological drift of the spiral galaxy across scroll
       galaxyGroup.position.x = THREE.MathUtils.lerp(heroX, isWide ? -3.4 : 0.0, Math.sin(s * Math.PI));
