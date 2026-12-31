@@ -1202,6 +1202,96 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       });
     });
 
+        // ─── 6b. STAGE VII & VIII: Second Companion Sun & Many-Suns Swarm ───
+    const sun2Group = new THREE.Group();
+    scene.add(sun2Group);
+    const sun2Geo = new THREE.SphereGeometry(0.92, 40, 40);
+    const sun2Mat = new THREE.MeshBasicMaterial({
+      color: 0xdff2ff,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    sun2Group.add(new THREE.Mesh(sun2Geo, sun2Mat));
+    const corona2Geo = new THREE.PlaneGeometry(6.0, 6.0);
+    const corona2Mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.0 } },
+      vertexShader: BIG_BANG_VERT,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          float angle = atan(p.y, p.x);
+          float streamer = 0.78 + 0.22 * sin(angle * 6.0 - uTime * 0.28) * sin(angle * 10.0 + uTime * 0.2);
+          float glow = exp(-r * r * 5.6) * 0.85 + exp(-r * 2.9) * 0.48 * streamer;
+          float edgeFade = pow(1.0 - smoothstep(0.45, 0.98, r), 2.0);
+          vec3 col = mix(vec3(0.32, 0.68, 1.0), vec3(0.94, 0.98, 1.0), exp(-r * 3.4));
+          gl_FragColor = vec4(col, clamp(glow * edgeFade * uOpacity, 0.0, 0.88));
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const corona2Mesh = new THREE.Mesh(corona2Geo, corona2Mat);
+    sun2Group.add(corona2Mesh);
+    disposables.push(sun2Geo, sun2Mat, corona2Geo, corona2Mat);
+
+    // 42 luminous multi-colored mini-suns that gather & swirl seamlessly into a Spiral Galaxy!
+    const swarmCount = 42;
+    const swarmGroup = new THREE.Group();
+    scene.add(swarmGroup);
+    const swarmHandles: Array<{
+      mesh: THREE.Mesh;
+      mat: THREE.MeshBasicMaterial;
+      glowMat: THREE.ShaderMaterial;
+      glowMesh: THREE.Mesh;
+      radius: number;
+      angle: number;
+      yOff: number;
+      speed: number;
+      birth: number;
+    }> = [];
+    const swarmColors = [0xffe7ad, 0x9ed4ff, 0xffc670, 0xffffff, 0xf5ab5c];
+    const smGeo = new THREE.SphereGeometry(0.11, 14, 14);
+    const smGlowGeo = new THREE.PlaneGeometry(0.95, 0.95);
+    disposables.push(smGeo, smGlowGeo);
+    for (let i = 0; i < swarmCount; i++) {
+      const mMat = new THREE.MeshBasicMaterial({
+        color: swarmColors[i % swarmColors.length],
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const mMesh = new THREE.Mesh(smGeo, mMat);
+      const gMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: i * 0.5 }, uOpacity: { value: 0.0 } },
+        vertexShader: BIG_BANG_VERT,
+        fragmentShader: CORONA_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const gMesh = new THREE.Mesh(smGlowGeo, gMat);
+      mMesh.add(gMesh);
+      swarmGroup.add(mMesh);
+      disposables.push(mMat, gMat);
+      swarmHandles.push({
+        mesh: mMesh,
+        mat: mMat,
+        glowMat: gMat,
+        glowMesh: gMesh,
+        radius: 1.4 + Math.pow(rand(), 0.78) * 5.2,
+        angle: (i % 2) * Math.PI + rand() * 0.8 + (i / swarmCount) * 4.5,
+        yOff: (rand() - 0.5) * 1.1,
+        speed: 0.25 + rand() * 0.45,
+        birth: i / swarmCount,
+      });
+    }
+
     // ─── 7. Relativistic Warped Spacetime Fabric & GW Ripple Grid ──────
     const horizonGeo = new THREE.PlaneGeometry(56, 56, 76, 76);
     horizonGeo.rotateX(-Math.PI / 2);
@@ -1243,9 +1333,10 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
     // Guarantees Atoms, Fusion/Newborn Sun, Galaxy, and Final Solar System always center in open sky!
     const anchors = {
       atoms: 0.28,
-      fusion: 0.62,
-      journey: 0.68,
-      finale: 0.96,
+      fusion: 0.6,
+      journey: 0.66,
+      suns: 0.89,
+      finale: 0.97,
     };
 
     const measureAnchors = () => {
@@ -1259,8 +1350,9 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       };
       anchors.atoms = fracOfCenter('interlude-atoms', 0.28);
       anchors.fusion = fracOfCenter('interlude-fusion', 0.62);
-      anchors.journey = fracOfCenter('journey', 0.68);
-      anchors.finale = fracOfCenter('interlude-finale', 0.96);
+      anchors.journey = fracOfCenter('journey', 0.66);
+      anchors.suns = fracOfCenter('interlude-suns', 0.89);
+      anchors.finale = fracOfCenter('interlude-finale', 0.97);
     };
 
     // ─── Scroll & Pointer Parallax State ──────────────────────────────
@@ -1323,7 +1415,7 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
 
       pointer.x += (pointer.targetX - pointer.x) * (animateActive ? 0.048 : 0.14);
       pointer.y += (pointer.targetY - pointer.y) * (animateActive ? 0.048 : 0.14);
-      scrollProgress += (targetScroll - scrollProgress) * 0.065;
+      scrollProgress += (targetScroll - scrollProgress) * 0.095;
 
       const isWide = window.innerWidth >= 1024;
       const isTabletUp = window.innerWidth >= 768;
@@ -1336,14 +1428,18 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       const sAtoms = anchors.atoms;
       const sFusion = anchors.fusion;
       const sJourney = anchors.journey;
-      const sFinale = anchors.finale;
 
       // ONE consistent right-side X anchor from s = 0.00 -> 1.00 (ZERO jump from center to right!)
       // Perspective math at z = -5.6 (dist 19.4, fov 48°): halfW ≈ 13.8 -> x = 5.9 centers at ~71% across screen!
-      const stageRightX = isWide ? 5.9 : isTabletUp ? 4.3 : 0.0;
-      const bangRightX = isWide ? 7.0 : isTabletUp ? 5.1 : 0.0;
+      // Shift ALL animations further RIGHT into the center of the open sky [820px -> 1440px]!
+      const stageRightX = isWide ? 7.65 : isTabletUp ? 5.2 : 0.0;
+      const bangRightX = isWide ? 8.85 : isTabletUp ? 6.0 : 0.0;
 
-      // Sync bottom-left Epoch pill cleanly with real DOM-anchored stage positions
+      const sSuns = Math.min(anchors.suns, 0.885);
+      const sGalTarget = Math.min(Math.max(anchors.finale, sSuns + 0.055), 0.96);
+      const sGalMid = (sSuns + sGalTarget) * 0.5;
+
+      // Sync bottom-left Epoch pill cleanly with all 8 cosmic epochs
       const activeStageIdx =
         s < sAtoms * 0.36
           ? 0
@@ -1355,15 +1451,17 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
           ? 3
           : s < sJourney + 0.14
           ? 4
-          : s < sFinale - 0.12
+          : s < sSuns - 0.035
           ? 5
-          : 6;
+          : s < sGalMid
+          ? 6
+          : 7;
       if (lastDispatchedEpoch !== activeStageIdx) {
         lastDispatchedEpoch = activeStageIdx;
         window.dispatchEvent(new CustomEvent('cosmos-epoch', { detail: activeStageIdx }));
       }
 
-      // Crisp smoothstep gates so ZERO faint ghost leaks from one stage into another!
+      // Crisp smoothstep gates so ZERO ghost leaks appear across stages
       const wBang = 1.0 - THREE.MathUtils.smoothstep(s, 0.05, Math.max(0.14, sAtoms * 0.56));
       const wPlasma = smoothWindow(s, sAtoms * 0.44, 0.09) * (1.0 - THREE.MathUtils.smoothstep(s, sAtoms - 0.04, sAtoms + 0.04));
       const wCmb = smoothWindow(s, sAtoms * 0.62, 0.085) * (1.0 - THREE.MathUtils.smoothstep(s, sAtoms + 0.04, sFusion - 0.04));
@@ -1373,7 +1471,7 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         THREE.MathUtils.smoothstep(s, sAtoms - 0.085, sAtoms - 0.01) *
         (1.0 - THREE.MathUtils.smoothstep(s, sFusion - 0.12, sFusion - 0.03));
 
-      // Stage IV: Swirling planetary dust ring peaks cleanly inside #interlude-fusion (ZERO galaxy!)
+      // Stage IV: Swirling planetary dust ring peaks cleanly right inside #interlude-fusion (ZERO galaxy!)
       const wDustDisk =
         THREE.MathUtils.smoothstep(s, sFusion - 0.11, sFusion - 0.01) *
         (1.0 - THREE.MathUtils.smoothstep(s, sJourney + 0.05, sJourney + 0.22));
@@ -1381,14 +1479,18 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         THREE.MathUtils.smoothstep(s, sFusion - 0.12, sFusion - 0.05) *
         (1.0 - THREE.MathUtils.smoothstep(s, sFusion - 0.05, sFusion + 0.02));
 
-      // Stage V: Newborn Sun ignites AFTER the dust ring starts swirling (~sFusion + 0.02)
-      const wSun = THREE.MathUtils.smoothstep(s, sFusion + 0.02, Math.min(0.86, sJourney + 0.1));
-      // Stage VI: Planets & Moons form AFTER the Sun is born
-      const planetForm = THREE.MathUtils.smoothstep(s, sJourney + 0.02, Math.max(sJourney + 0.18, sFinale - 0.06));
-      const moonForm = THREE.MathUtils.smoothstep(s, sJourney + 0.08, sFinale - 0.02);
-      // Stage VII ONLY: Spiral Galaxy remains completely hidden during Stages I–VI, then emerges right sky!
-      const wGalaxy = THREE.MathUtils.smoothstep(s, sFinale - 0.18, sFinale - 0.01);
-      const wWeb = smoothWindow(s, (sJourney + sFinale) * 0.5, 0.14) * 0.65;
+      // Stage V: First golden Sun born
+      const wSun = THREE.MathUtils.smoothstep(s, sFusion + 0.02, Math.min(0.84, sJourney + 0.1));
+      // Stage VI: Planets & Moons form around the first Sun
+      const planetForm = THREE.MathUtils.smoothstep(s, sJourney + 0.02, Math.max(sJourney + 0.18, sSuns - 0.06));
+      const moonForm = THREE.MathUtils.smoothstep(s, sJourney + 0.08, sSuns - 0.02);
+
+      // Stage VII (#interlude-suns): A SECOND luminous blue-white Sun ignites beside the Solar System!
+      const wSecondSun = THREE.MathUtils.smoothstep(s, sSuns - 0.065, sSuns + 0.005);
+      // Stage VIII (#interlude-finale): Many suns gather & swirl straight INTO the Spiral Galaxy!
+      const wSwarm = THREE.MathUtils.smoothstep(s, sSuns + 0.005, sGalTarget - 0.005);
+      const wGalaxy = THREE.MathUtils.smoothstep(s, sGalMid - 0.008, sGalTarget);
+      const wWeb = smoothWindow(s, sSuns, 0.12) * 0.55 + wGalaxy * 0.35;
 
       // Stars ignite smoothly across Atoms → Dust Ring → Sun!
       const starFormation = THREE.MathUtils.smoothstep(s, sAtoms * 0.72, sFusion + 0.06);
@@ -1412,7 +1514,7 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
 
       const by = isWide ? 1.6 : 3.6;
       bigBangPlane.position.set(bangRightX, by, -9.5);
-      bigBangPlane.scale.setScalar(THREE.MathUtils.lerp(0.9, 1.55, Math.min(1, s * 2.5)));
+      bigBangPlane.scale.setScalar(THREE.MathUtils.lerp(0.9, 1.5, Math.min(1, s * 2.5)));
 
       const rayOpacity = (wBang * 0.68 + wPlasma * 0.32) * mobileBangDim;
       rayLines.visible = rayOpacity > 0.02;
@@ -1424,8 +1526,8 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         for (let i = 0; i < rayCount; i++) {
           const m = rayMeta[i];
           const cyc = (elapsed * 0.22 * m.speed + m.seed) % 1.0;
-          const tailR = 0.25 + cyc * 6.4 * m.speed + burstExp * 4.0;
-          const headR = tailR + m.len * (0.55 + cyc * 0.8);
+          const tailR = 0.25 + cyc * 6.2 * m.speed + burstExp * 3.8;
+          const headR = tailR + m.len * (0.55 + cyc * 0.78);
           arr[i * 6] = m.dir.x * tailR;
           arr[i * 6 + 1] = m.dir.y * tailR;
           arr[i * 6 + 2] = m.dir.z * tailR;
@@ -1457,7 +1559,7 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       if (fusionGroup.visible) {
         fusionGroup.position.set(stageRightX, isTabletUp ? 1.45 : 2.1, -5.8);
         const approach = THREE.MathUtils.smoothstep(s, sAtoms - 0.05, sFusion - 0.05);
-        const sep = THREE.MathUtils.lerp(isTabletUp ? 2.4 : 1.8, 0.18, approach);
+        const sep = THREE.MathUtils.lerp(isTabletUp ? 2.3 : 1.75, 0.18, approach);
         const orbitAngle = elapsed * (1.15 + approach * 3.4) + approach * 3.8;
         const ax = Math.cos(orbitAngle) * sep;
         const ay = Math.sin(orbitAngle) * sep * 0.48;
@@ -1507,46 +1609,53 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       starField.rotation.x = pointer.y * 0.03 + s * 0.14;
 
       // ── Cosmic Web Filaments ──
-      const webVis = wWeb * 0.75 + wGalaxy * 0.4;
-      webLineMat.opacity = Math.min(0.26, webVis * 0.26);
+      webLineMat.opacity = Math.min(0.24, wWeb * 0.24);
       webNodeMat.uniforms.uTime.value = elapsed;
-      webNodeMat.uniforms.uOpacity.value = Math.min(0.66, webVis * 0.66);
+      webNodeMat.uniforms.uOpacity.value = Math.min(0.62, wWeb * 0.62);
       webLines.visible = webLineMat.opacity > 0.01;
       webPoints.visible = webNodeMat.uniforms.uOpacity.value > 0.01;
       webLines.rotation.y = elapsed * 0.009 + pointer.x * 0.035 + s * 0.22;
       webPoints.rotation.y = webLines.rotation.y;
 
-      // ── STAGE IV (Dust Ring ONLY!) → V (Sun Born) → VI (Planets & Moons!) LOCKED RIGHT! ──
+      // ── STAGE IV (Dust Ring) → V (Sun) → VI (Planets & Moons) → VII (Second Sun!) → VIII (Merges into Galaxy!) ──
       const dustActive = Math.max(wDustDisk, wSun * 0.16, planetForm * 0.08);
       sunGroup.visible = dustActive > 0.01 || wSun > 0.01;
-      sunGroup.position.set(stageRightX, isTabletUp ? 1.4 : 1.9, -5.6);
+      // As the galaxy forms from many suns (wGalaxy -> 1), original solar system smoothly pulls back & blends into the galactic bulge!
+      const pullBack = THREE.MathUtils.lerp(1.0, 0.28, wGalaxy);
+      const binSep = THREE.MathUtils.lerp(0.0, isTabletUp ? 2.15 : 1.35, wSecondSun * (1.0 - wGalaxy * 0.78));
+      const binAngle = elapsed * 0.45;
+      const sun1X = stageRightX - Math.cos(binAngle) * binSep;
+      const sun1Y = (isTabletUp ? 1.45 : 1.9) - Math.sin(binAngle) * binSep * 0.32;
+      sunGroup.position.set(sun1X, sun1Y, -5.6);
 
-      const sunShow = wSun;
-      sunMesh.visible = sunShow > 0.02;
+      const sunFadeIntoGalaxy = 1.0 - wGalaxy * 0.45;
+      sunMesh.visible = wSun > 0.02;
       sunMat.uniforms.uTime.value = elapsed;
-      sunMat.uniforms.uOpacity.value = Math.min(1.0, sunShow * 1.15);
+      sunMat.uniforms.uOpacity.value = Math.min(1.0, wSun * 1.15) * sunFadeIntoGalaxy;
       coronaMat.uniforms.uTime.value = elapsed;
-      coronaMat.uniforms.uOpacity.value = Math.min(0.92, wDustDisk * 0.26 + sunShow * 0.85) * mobileDim;
+      coronaMat.uniforms.uOpacity.value = Math.min(0.92, wDustDisk * 0.26 + wSun * 0.85) * sunFadeIntoGalaxy * mobileDim;
       coronaMesh.quaternion.copy(camera.quaternion);
-      const sunScale = THREE.MathUtils.lerp(0.28, isTabletUp ? 0.94 : 0.7, Math.pow(sunShow, 0.85));
+      const sunScale = THREE.MathUtils.lerp(0.28, isTabletUp ? 0.92 : 0.68, Math.pow(wSun, 0.85)) * pullBack;
       sunMesh.scale.setScalar(sunScale);
-      coronaMesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.02, sunShow));
+      coronaMesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.02, wSun) * pullBack);
       sunGroup.scale.setScalar(1.0);
 
       dustMat.uniforms.uTime.value = elapsed;
-      dustMat.uniforms.uOpacity.value = (wDustDisk * 0.95 + wSun * 0.22 * (1.0 - planetForm * 0.7)) * mobileDim;
+      dustMat.uniforms.uOpacity.value =
+        (wDustDisk * 0.95 + wSun * 0.22 * (1.0 - planetForm * 0.7)) * (1.0 - wSecondSun * 0.8) * mobileDim;
       protoDustRing.rotation.z = elapsed * 0.22;
 
+      const orbitVis = 1.0 - wGalaxy * 0.85;
       planetHandles.forEach((ph) => {
         const ang = elapsed * ph.speed + ph.phase;
-        const curR = ph.radius * THREE.MathUtils.lerp(0.68, 0.96, planetForm);
+        const curR = ph.radius * THREE.MathUtils.lerp(0.68, 0.94, planetForm) * THREE.MathUtils.lerp(1.0, 0.45, wGalaxy);
         ph.mesh.position.set(Math.cos(ang) * curR, Math.sin(ang) * curR, 0);
-        ph.mesh.visible = planetForm > 0.02;
-        ph.mesh.scale.setScalar(THREE.MathUtils.lerp(0.24, 1.0, planetForm));
-        ph.mat.opacity = planetForm * 0.96;
-        ph.ringMat.opacity = planetForm * 0.34 + wDustDisk * 0.16;
+        ph.mesh.visible = planetForm * orbitVis > 0.02;
+        ph.mesh.scale.setScalar(THREE.MathUtils.lerp(0.24, 1.0, planetForm) * THREE.MathUtils.lerp(1.0, 0.45, wGalaxy));
+        ph.mat.opacity = planetForm * orbitVis * 0.96;
+        ph.ringMat.opacity = (planetForm * 0.34 + wDustDisk * 0.16) * orbitVis;
         if (ph.satRingMat) {
-          ph.satRingMat.opacity = moonForm * 0.84;
+          ph.satRingMat.opacity = moonForm * orbitVis * 0.84;
         }
         if (ph.moonMesh && ph.moonMat && ph.moonOrbitMat && ph.moonRadius && ph.moonSpeed) {
           const mAng = elapsed * ph.moonSpeed;
@@ -1555,29 +1664,69 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
             Math.sin(mAng) * ph.moonRadius,
             Math.sin(mAng) * 0.06
           );
-          ph.moonMesh.visible = moonForm > 0.03;
-          ph.moonMat.opacity = moonForm * 0.95;
-          ph.moonOrbitMat.opacity = moonForm * 0.38;
+          ph.moonMesh.visible = moonForm * orbitVis > 0.03;
+          ph.moonMat.opacity = moonForm * orbitVis * 0.95;
+          ph.moonOrbitMat.opacity = moonForm * orbitVis * 0.38;
         }
       });
 
-      // ── STAGE VII ONLY: Distant Spiral Galaxy in upper-RIGHT sky behind Solar System! ──
-      const galaxyOpacity = wGalaxy * 0.88 * mobileDim;
+      // ── STAGE VII: Second Companion Blue-White Sun! ──
+      sun2Group.visible = wSecondSun > 0.02;
+      if (sun2Group.visible) {
+        const sun2X = stageRightX + Math.cos(binAngle) * binSep;
+        const sun2Y = (isTabletUp ? 1.45 : 1.9) + Math.sin(binAngle) * binSep * 0.32;
+        sun2Group.position.set(sun2X, sun2Y, -5.8);
+        const s2Scale = THREE.MathUtils.lerp(0.25, isTabletUp ? 0.88 : 0.65, wSecondSun) * pullBack;
+        sun2Group.scale.setScalar(s2Scale);
+        const s2Opacity = wSecondSun * (1.0 - wGalaxy * 0.45) * mobileDim;
+        sun2Mat.opacity = s2Opacity;
+        corona2Mat.uniforms.uTime.value = elapsed;
+        corona2Mat.uniforms.uOpacity.value = s2Opacity * 0.95;
+        corona2Mesh.quaternion.copy(camera.quaternion);
+      }
+
+      // ── STAGE VIII: Many Suns Gather Around the Pair & Swirl INTO the Galaxy! ──
+      swarmGroup.visible = wSwarm > 0.02;
+      if (swarmGroup.visible) {
+        swarmGroup.position.set(stageRightX, isTabletUp ? 1.55 : 2.0, -6.2);
+        swarmGroup.rotation.x = 0.85;
+        swarmHandles.forEach((sh) => {
+          const localAppear = THREE.MathUtils.smoothstep(wSwarm, sh.birth * 0.45, sh.birth * 0.45 + 0.32);
+          const swAng = sh.angle + elapsed * sh.speed * (1.0 + wGalaxy * 0.5) + Math.log(sh.radius + 0.4) * 1.4;
+          const swR = sh.radius * THREE.MathUtils.lerp(1.35, 0.92, wGalaxy);
+          sh.mesh.position.set(
+            Math.cos(swAng) * swR,
+            Math.sin(swAng) * swR,
+            sh.yOff * (1.0 - wGalaxy * 0.72)
+          );
+          const starOp = localAppear * (1.0 - wGalaxy * 0.35) * mobileDim;
+          sh.mesh.visible = starOp > 0.02;
+          sh.mesh.scale.setScalar(THREE.MathUtils.lerp(0.2, 1.0, localAppear) * THREE.MathUtils.lerp(1.15, 0.65, wGalaxy));
+          sh.mat.opacity = starOp;
+          sh.glowMat.uniforms.uTime.value = elapsed;
+          sh.glowMat.uniforms.uOpacity.value = starOp * 0.9;
+          sh.glowMesh.quaternion.copy(camera.quaternion);
+        });
+      }
+
+      // ── STAGE VIII: Spiral Galaxy Forms RIGHT AT `stageRightX` FROM the Gathering Suns! ──
+      const galaxyOpacity = wGalaxy * 0.92 * mobileDim;
       galaxyGroup.visible = galaxyOpacity > 0.01;
       if (galaxyGroup.visible) {
         galaxyMat.uniforms.uTime.value = elapsed;
         galaxyMat.uniforms.uOpacity.value = galaxyOpacity;
         corePlaneMat.uniforms.uTime.value = elapsed;
-        corePlaneMat.uniforms.uOpacity.value = 0.58 * galaxyOpacity;
-        galaxyGroup.scale.setScalar(THREE.MathUtils.lerp(0.48, isTabletUp ? 0.78 : 0.65, wGalaxy));
-        galaxyGroup.position.set(isWide ? 4.4 : isTabletUp ? 3.2 : 0.0, isTabletUp ? 4.0 : 3.8, -12.6);
-        galaxyPoints.rotation.z = -elapsed * 0.075 - s * 1.3;
-        corePlane.rotation.z = -elapsed * 0.06 - s * 0.95;
+        corePlaneMat.uniforms.uOpacity.value = 0.64 * galaxyOpacity;
+        // Condenses directly where the two & many suns gathered — NO awkward separate galaxy beside it!
+        galaxyGroup.scale.setScalar(THREE.MathUtils.lerp(0.32, isTabletUp ? 0.86 : 0.64, wGalaxy));
+        galaxyGroup.position.set(stageRightX, isTabletUp ? 1.5 : 2.0, -6.4);
+        galaxyPoints.rotation.z = -elapsed * 0.08 - s * 1.4;
+        corePlane.rotation.z = -elapsed * 0.065 - s * 1.05;
         galaxyGroup.rotation.x = 0.96 + pointer.y * 0.08;
         galaxyGroup.rotation.y = -0.24 + pointer.x * 0.1;
       }
 
-      // ── Spacetime Fabric LOCKED directly beneath active RIGHT-side phenomenon from s=0 -> 1! ──
+      // ── Spacetime Fabric LOCKED directly beneath active RIGHT-side phenomenon! ──
       horizonMat.uniforms.uTime.value = elapsed;
       horizonMat.uniforms.uStretch.value = wPlasma * 0.98;
       const depth =
@@ -1586,14 +1735,15 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         atomGate * 0.72 +
         wDustDisk * 0.46 +
         wSun * 0.96 +
+        wSecondSun * 0.16 +
         (1.0 - Math.min(1, wBang + wPlasma + atomGate + wDustDisk + wSun)) * 0.72;
-      horizonMat.uniforms.uFunnelDepth.value = Math.min(1.22, Math.max(0.42, depth));
+      horizonMat.uniforms.uFunnelDepth.value = Math.min(1.26, Math.max(0.42, depth));
       horizonMat.uniforms.uOpacity.value =
-        0.24 + wBang * 0.18 + wPlasma * 0.12 + atomGate * 0.14 + wDustDisk * 0.1 + wSun * 0.12;
+        0.24 + wBang * 0.18 + wPlasma * 0.12 + atomGate * 0.14 + wDustDisk * 0.1 + wSun * 0.12 + wGalaxy * 0.06;
       horizonMat.uniforms.uAccent.value
         .copy(colGridGold)
         .lerp(colGridQgp, wPlasma * 0.8)
-        .lerp(colGridCmb, (wCmb + atomGate * 0.65) * 0.75);
+        .lerp(colGridCmb, (wCmb + atomGate * 0.65 + wSecondSun * 0.35) * 0.75);
       horizonGrid.position.x = stageRightX;
       horizonGrid.position.z = -5.4;
       horizonGrid.position.y = -2.85;

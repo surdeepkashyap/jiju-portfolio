@@ -262,16 +262,34 @@ export function ContactAndFooter({
         </div>
       </section>
 
-      {/* Open Cosmic Finale window — Left caption, Right open Solar System & Spiral Galaxy */}
+      {/* Stage VII Open Window — Second Sun Ignites Beside the Solar System */}
+      <div
+        id="interlude-suns"
+        className="relative min-h-[48vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
+      >
+        <div className="max-w-7xl mx-auto w-full">
+          <div className="w-full lg:w-[52%] text-center lg:text-left pt-24 lg:pt-0">
+            <p className="telemetry-label mb-2.5">Stage VII · 4.5 → 8 Billion Years</p>
+            <p className="font-serif italic text-3xl sm:text-4xl text-starlight/90 leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.92)]">
+              A second sun ignites beside the first.
+            </p>
+            <p className="mt-2.5 text-sm text-nebula/90 [text-shadow:0_2px_12px_rgba(3,5,11,0.92)]">
+              As cosmic time deepens, nearby stars begin gathering into a shared gravitational basin.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Stage VIII Open Finale — Many Suns Gather and Swirl Into a Galaxy */}
       <div
         id="interlude-finale"
         className="relative min-h-[58vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
       >
         <div className="max-w-7xl mx-auto w-full">
-          <div className="w-full lg:w-[54%] text-center lg:text-left pt-36 lg:pt-0">
-            <p className="telemetry-label mb-3">Stage VII · 13.8 Billion Years Later</p>
+          <div className="w-full lg:w-[52%] text-center lg:text-left pt-24 lg:pt-0">
+            <p className="telemetry-label mb-3">Stage VIII · 13.8 Billion Years Later</p>
             <p className="font-serif italic text-3xl sm:text-5xl text-starlight/90 leading-tight [text-shadow:0_4px_28px_rgba(3,5,11,0.92)]">
-              From dust rings to a Sun, planets, moons, and galaxies.
+              Many suns gather, swirling into a galaxy.
             </p>
           </div>
         </div>

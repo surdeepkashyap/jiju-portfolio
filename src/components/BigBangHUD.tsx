@@ -53,7 +53,7 @@ export function BigBangHUD() {
             className="mb-2 w-[290px] sm:w-[320px] rounded-2xl cosmic-panel p-3.5 border border-gold-400/25 shadow-2xl"
           >
             <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-gold-300/90 mb-2.5">
-              Scroll Timeline · 7 Cosmic Epochs
+              Scroll Timeline · 8 Cosmic Epochs
             </p>
             <div className="space-y-1">
               {COSMIC_EPOCHS.map((item) => {
@@ -118,7 +118,7 @@ export function BigBangHUD() {
         <div className="text-left leading-tight">
           <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] uppercase">
             <span style={{ color: epoch.accentHex }}>
-              Stage {epoch.roman}/VII
+              Stage {epoch.roman}/VIII
             </span>
             <span className="text-white/25 hidden sm:inline">·</span>
             <span className="text-starlight font-medium hidden sm:inline">{epoch.name}</span>
