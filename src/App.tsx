@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { AboutAndResearch } from './components/AboutAndResearch';
 import { AwardsAndTeachingSection } from './components/AwardsAndTeachingSection';
+import { BigBangHUD } from './components/BigBangHUD';
 import { ContactAndFooter } from './components/ContactAndFooter';
 import { CosmosCanvas } from './components/CosmosCanvas';
 import { GlobalPresenceSection } from './components/GlobalPresenceSection';
@@ -78,6 +79,7 @@ export function App() {
           onToggleMotion={() => setMotionEnabled((v) => !v)}
         />
         <ScrollTelemetryHUD activeSection={activeSection} />
+        <BigBangHUD />
 
         <main className="relative z-10">
           <HeroSection onOpenCvPreview={() => setCvPreviewOpen(true)} />

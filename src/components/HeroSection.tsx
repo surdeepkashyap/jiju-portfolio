@@ -46,7 +46,7 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
         {/* Left Column: Editorial Identity */}
         <motion.div
           style={{ y: textParallaxY }}
-          className="lg:col-span-7 flex flex-col items-start [text-shadow:0_2px_18px_rgba(3,5,11,0.88)]"
+          className="lg:col-span-7 flex flex-col items-start rounded-3xl bg-void/35 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-4 -m-4 lg:p-0 lg:m-0 [text-shadow:0_2px_20px_rgba(3,5,11,0.92)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -64,11 +64,9 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.08 }}
-            className="font-serif text-5xl sm:text-7xl xl:text-[5.5rem] leading-[0.98] tracking-tight text-starlight"
+            className="font-serif text-[2.2rem] sm:text-[3.45rem] md:text-[4rem] lg:text-[3.55rem] xl:text-[4.45rem] leading-[1.04] tracking-tight text-starlight whitespace-nowrap"
           >
-            Dr. Sai Swagat
-            <br />
-            <span className="italic gold-gradient-text pr-2">Mishra</span>
+            Dr. Sai Swagat Mishra
           </motion.h1>
 
           <motion.p
