@@ -6,17 +6,18 @@ import { ParallaxLayer, SectionHeading } from './ParallaxUI';
 export function AwardsAndTeachingSection() {
   return (
     <>
-      {/* ─── Achievements, Grants & Awards ───────────────────────────── */}
-      <section id="awards" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+      {/* ─── Achievements, Grants & Awards (strictly left rail) ──────── */}
+      <section id="awards" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <SectionHeading
-            eyebrow="06 · Recognition"
-            title="Achievements, Grants"
-            italicAccent="& Awards"
-            description="National mathematical fellowships, competitive ranks, and international research travel sponsorships across Europe, Africa, and Asia."
-          />
+          <div className="w-full lg:w-[58%]">
+            <SectionHeading
+              eyebrow="06 · Recognition"
+              title="Achievements, Grants"
+              italicAccent="& Awards"
+              description="National mathematical fellowships, competitive ranks, and international research travel sponsorships across Europe, Africa, and Asia."
+            />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {AWARDS.map((award, idx) => {
               const Icon =
                 award.category === 'fellowship'
@@ -54,23 +55,23 @@ export function AwardsAndTeachingSection() {
                 </motion.div>
               );
             })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── Teaching Experience, Skills & Master's Dissertation ─────── */}
-      <section id="teaching" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+      {/* ─── Teaching Experience, Skills & Master's Dissertation (left) ─ */}
+      <section id="teaching" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <SectionHeading
-            eyebrow="07 · Pedagogy & Craft"
-            title="Teaching Experience"
-            italicAccent="& Technical Skills"
-            description="Courses instructed across pure mathematics and machine learning, alongside computational tools used for cosmological inference and symbolic tensor algebra."
-          />
+          <div className="w-full lg:w-[58%] space-y-6">
+            <SectionHeading
+              eyebrow="07 · Pedagogy & Craft"
+              title="Teaching Experience"
+              italicAccent="& Technical Skills"
+              description="Courses instructed across pure mathematics and machine learning, alongside computational tools used for cosmological inference and symbolic tensor algebra."
+            />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Teaching & Dissertation */}
-            <ParallaxLayer offset={18} className="lg:col-span-7 space-y-5">
+            <ParallaxLayer offset={14} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {TEACHING.map((group) => (
                   <div
@@ -125,7 +126,7 @@ export function AwardsAndTeachingSection() {
             </ParallaxLayer>
 
             {/* Technical Skills with exact CV 5-dot proficiency */}
-            <ParallaxLayer offset={-18} className="lg:col-span-5">
+            <ParallaxLayer offset={-12}>
               <div className="cosmic-panel rounded-2xl p-6 sm:p-7 reticle-corner">
                 <div className="flex items-center gap-2.5 mb-5">
                   <Code2 className="w-4 h-4 text-gold-300" />

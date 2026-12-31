@@ -83,8 +83,9 @@ export function PublicationsSection({
     selectedTopic !== 'All';
 
   return (
-    <section id="publications" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+    <section id="publications" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
+        <div className="w-full lg:w-[58%]">
         <SectionHeading
           eyebrow="03 · Peer-Reviewed Archive"
           title="Selected & Complete"
@@ -397,6 +398,7 @@ export function PublicationsSection({
             </AnimatePresence>
           </div>
         )}
+        </div>
       </div>
 
       {/* BibTeX Citation Modal */}

@@ -49,8 +49,9 @@ export function ContactAndFooter({
 
   return (
     <>
-      <section id="contact" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+      <section id="contact" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
+          <div className="w-full lg:w-[58%] space-y-6">
           <SectionHeading
             eyebrow="08 · Connect & CV"
             title="Collaborations, Talks"
@@ -58,9 +59,9 @@ export function ContactAndFooter({
             description="Open to research collaborations in theoretical cosmology, modified gravity, observational inference, seminars, and academic discussions."
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Left: Direct Contact + CV Download Card */}
-            <div className="lg:col-span-5 flex flex-col gap-5">
+          <div className="flex flex-col gap-5">
+            {/* Direct Contact + CV Download Card */}
+            <div className="flex flex-col gap-5">
               {/* Highlighted CV Card */}
               <div className="cosmic-panel rounded-2xl p-6 sm:p-7 reticle-corner border-gold-400/25">
                 <span className="telemetry-label">Curriculum Vitae · PDF</span>
@@ -157,8 +158,8 @@ export function ContactAndFooter({
               </div>
             </div>
 
-            {/* Right: Mail Composer */}
-            <div className="lg:col-span-7 cosmic-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+            {/* Mail Composer */}
+            <div className="cosmic-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
               <div>
                 <span className="telemetry-label">Direct Transmission</span>
                 <h3 className="font-serif text-3xl text-starlight mt-1">Send a Message</h3>
@@ -235,7 +236,7 @@ export function ContactAndFooter({
           </div>
 
           {/* All Academic Profiles Grid */}
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {PROFILE_LINKS.map((link) => (
               <a
                 key={link.id}
@@ -257,18 +258,23 @@ export function ContactAndFooter({
               </a>
             ))}
           </div>
+          </div>
         </div>
       </section>
 
-      {/* Open Cosmic Finale window revealing Stage VII Sun, Planets, Moons & Distant Galaxy */}
+      {/* Open Cosmic Finale window — Left caption, Right open Solar System & Spiral Galaxy */}
       <div
         id="interlude-finale"
-        className="relative min-h-[60vh] flex flex-col items-center justify-end pb-14 sm:pb-16 pt-24 px-4 text-center pointer-events-none select-none"
+        className="relative min-h-[58vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
       >
-        <p className="telemetry-label mb-3">Stage VII · 13.8 Billion Years Later</p>
-        <p className="font-serif italic text-3xl sm:text-5xl text-starlight/90 max-w-2xl mx-auto leading-tight [text-shadow:0_4px_28px_rgba(3,5,11,0.92)]">
-          From dust rings to a Sun, planets, moons, and galaxies.
-        </p>
+        <div className="max-w-7xl mx-auto w-full">
+          <div className="w-full lg:w-[54%] text-center lg:text-left pt-36 lg:pt-0">
+            <p className="telemetry-label mb-3">Stage VII · 13.8 Billion Years Later</p>
+            <p className="font-serif italic text-3xl sm:text-5xl text-starlight/90 leading-tight [text-shadow:0_4px_28px_rgba(3,5,11,0.92)]">
+              From dust rings to a Sun, planets, moons, and galaxies.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Footer */}

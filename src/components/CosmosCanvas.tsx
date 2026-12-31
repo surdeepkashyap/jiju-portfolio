@@ -1338,7 +1338,10 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       const sJourney = anchors.journey;
       const sFinale = anchors.finale;
 
-      const stageRightX = isTabletUp ? 3.25 : 0.0;
+      // ONE consistent right-side X anchor from s = 0.00 -> 1.00 (ZERO jump from center to right!)
+      // Perspective math at z = -5.6 (dist 19.4, fov 48°): halfW ≈ 13.8 -> x = 5.9 centers at ~71% across screen!
+      const stageRightX = isWide ? 5.9 : isTabletUp ? 4.3 : 0.0;
+      const bangRightX = isWide ? 7.0 : isTabletUp ? 5.1 : 0.0;
 
       // Sync bottom-left Epoch pill cleanly with real DOM-anchored stage positions
       const activeStageIdx =
@@ -1360,59 +1363,69 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         window.dispatchEvent(new CustomEvent('cosmos-epoch', { detail: activeStageIdx }));
       }
 
-      const wBang = smoothWindow(s, 0.0, 0.11);
-      const wPlasma = smoothWindow(s, sAtoms * 0.5, 0.09);
-      const wCmb = smoothWindow(s, sAtoms * 0.68, 0.09);
-      const wAtoms = smoothWindow(s, sAtoms, 0.095);
-      // Stage IV: Planetary dust ring peaks cleanly right inside #interlude-fusion (ZERO galaxy!)
-      const wDustDisk = smoothWindow(s, sFusion, 0.12);
-      const wFusionFlash = smoothWindow(s, sFusion - 0.06, 0.045);
+      // Crisp smoothstep gates so ZERO faint ghost leaks from one stage into another!
+      const wBang = 1.0 - THREE.MathUtils.smoothstep(s, 0.05, Math.max(0.14, sAtoms * 0.56));
+      const wPlasma = smoothWindow(s, sAtoms * 0.44, 0.09) * (1.0 - THREE.MathUtils.smoothstep(s, sAtoms - 0.04, sAtoms + 0.04));
+      const wCmb = smoothWindow(s, sAtoms * 0.62, 0.085) * (1.0 - THREE.MathUtils.smoothstep(s, sAtoms + 0.04, sFusion - 0.04));
+
+      // Strict ZERO-LEAK gate for the two revolving atoms: strictly 0.000 throughout Hero & About!
+      const atomGate =
+        THREE.MathUtils.smoothstep(s, sAtoms - 0.085, sAtoms - 0.01) *
+        (1.0 - THREE.MathUtils.smoothstep(s, sFusion - 0.12, sFusion - 0.03));
+
+      // Stage IV: Swirling planetary dust ring peaks cleanly inside #interlude-fusion (ZERO galaxy!)
+      const wDustDisk =
+        THREE.MathUtils.smoothstep(s, sFusion - 0.11, sFusion - 0.01) *
+        (1.0 - THREE.MathUtils.smoothstep(s, sJourney + 0.05, sJourney + 0.22));
+      const wFusionFlash =
+        THREE.MathUtils.smoothstep(s, sFusion - 0.12, sFusion - 0.05) *
+        (1.0 - THREE.MathUtils.smoothstep(s, sFusion - 0.05, sFusion + 0.02));
+
       // Stage V: Newborn Sun ignites AFTER the dust ring starts swirling (~sFusion + 0.02)
-      const wSun = THREE.MathUtils.smoothstep(s, sFusion + 0.02, Math.min(0.88, sJourney + 0.1));
+      const wSun = THREE.MathUtils.smoothstep(s, sFusion + 0.02, Math.min(0.86, sJourney + 0.1));
       // Stage VI: Planets & Moons form AFTER the Sun is born
       const planetForm = THREE.MathUtils.smoothstep(s, sJourney + 0.02, Math.max(sJourney + 0.18, sFinale - 0.06));
       const moonForm = THREE.MathUtils.smoothstep(s, sJourney + 0.08, sFinale - 0.02);
-      // Stage VII ONLY: Spiral Galaxy remains completely hidden until Finale!
+      // Stage VII ONLY: Spiral Galaxy remains completely hidden during Stages I–VI, then emerges right sky!
       const wGalaxy = THREE.MathUtils.smoothstep(s, sFinale - 0.18, sFinale - 0.01);
-      const wWeb = smoothWindow(s, (sJourney + sFinale) * 0.5, 0.14) * 0.7;
+      const wWeb = smoothWindow(s, (sJourney + sFinale) * 0.5, 0.14) * 0.65;
 
       // Stars ignite smoothly across Atoms → Dust Ring → Sun!
-      const starFormation = THREE.MathUtils.smoothstep(s, sAtoms * 0.65, sFusion + 0.06);
+      const starFormation = THREE.MathUtils.smoothstep(s, sAtoms * 0.72, sFusion + 0.06);
 
-      const mobileBangDim = isWide ? 1.0 : 0.58;
-      const mobileDim = isWide ? 1.0 : 0.72;
+      const mobileBangDim = isWide ? 1.0 : 0.56;
+      const mobileDim = isWide ? 1.0 : 0.7;
 
-      // ── STAGE I & II: Big Bang Detonation + Shockwave Streak Rays (RIGHT side!) ──
+      // ── STAGE I & II: Big Bang Detonation + Shockwave Streak Rays (LOCKED RIGHT!) ──
       bigBangMat.uniforms.uTime.value = elapsed;
       bigBangMat.uniforms.uScroll.value = s;
-      const bangOpacity = (wBang * 0.88 + wPlasma * 0.52) * mobileBangDim;
-      bigBangMat.uniforms.uOpacity.value = Math.min(0.9, bangOpacity);
+      const bangOpacity = (wBang * 0.9 + wPlasma * 0.52) * mobileBangDim;
+      bigBangMat.uniforms.uOpacity.value = Math.min(0.92, bangOpacity);
       bigBangPlane.visible = bangOpacity > 0.01;
 
-      const plasmaMix = Math.min(1, Math.max(0, (s - 0.07) / 0.16));
+      const plasmaMix = Math.min(1, Math.max(0, (s - 0.06) / 0.14));
       tmpA.copy(colGoldCore).lerp(colQgpCore, plasmaMix);
       bigBangMat.uniforms.uColorCore.value.copy(tmpA);
       tmpB.copy(colAmberMid).lerp(colQgpMid, plasmaMix).lerp(colCmbMid, wCmb * 0.65);
       bigBangMat.uniforms.uColorMid.value.copy(tmpB);
       bigBangMat.uniforms.uColorOuter.value.copy(colOuterPlanck).lerp(colOuterCmb, wCmb);
 
-      const bx = THREE.MathUtils.lerp(isWide ? 2.35 : 0.0, stageRightX, Math.min(1, s * 2.5));
-      const by = THREE.MathUtils.lerp(isWide ? 1.85 : 3.9, 1.35, Math.min(1, s * 2.5));
-      bigBangPlane.position.set(bx, by, -9.5);
-      bigBangPlane.scale.setScalar(THREE.MathUtils.lerp(0.92, 1.85, Math.min(1, s * 3.0)));
+      const by = isWide ? 1.6 : 3.6;
+      bigBangPlane.position.set(bangRightX, by, -9.5);
+      bigBangPlane.scale.setScalar(THREE.MathUtils.lerp(0.9, 1.55, Math.min(1, s * 2.5)));
 
-      const rayOpacity = (wBang * 0.65 + wPlasma * 0.34) * mobileBangDim;
+      const rayOpacity = (wBang * 0.68 + wPlasma * 0.32) * mobileBangDim;
       rayLines.visible = rayOpacity > 0.02;
       rayMat.opacity = rayOpacity;
-      rayLines.position.set(bx, by, -9.0);
+      rayLines.position.set(bangRightX, by, -9.0);
       if (rayLines.visible) {
         const arr = rayPosAttr.array as Float32Array;
-        const burstExp = Math.min(1, s * 3.5);
+        const burstExp = Math.min(1, s * 3.0);
         for (let i = 0; i < rayCount; i++) {
           const m = rayMeta[i];
           const cyc = (elapsed * 0.22 * m.speed + m.seed) % 1.0;
-          const tailR = 0.25 + cyc * 6.8 * m.speed + burstExp * 4.5;
-          const headR = tailR + m.len * (0.6 + cyc * 0.85);
+          const tailR = 0.25 + cyc * 6.4 * m.speed + burstExp * 4.0;
+          const headR = tailR + m.len * (0.55 + cyc * 0.8);
           arr[i * 6] = m.dir.x * tailR;
           arr[i * 6 + 1] = m.dir.y * tailR;
           arr[i * 6 + 2] = m.dir.z * tailR;
@@ -1424,41 +1437,41 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       }
 
       bangMat.uniforms.uTime.value = elapsed;
-      bangMat.uniforms.uExpansion.value = THREE.MathUtils.clamp((s - 0.05) / Math.max(0.22, sAtoms), 0.0, 1.0);
-      bangMat.uniforms.uOpacity.value = (wBang * 0.66 + wPlasma * 0.45 + wCmb * 0.14) * mobileBangDim;
+      bangMat.uniforms.uExpansion.value = THREE.MathUtils.clamp((s - 0.04) / Math.max(0.2, sAtoms), 0.0, 1.0);
+      bangMat.uniforms.uOpacity.value = (wBang * 0.68 + wPlasma * 0.45 + wCmb * 0.14) * mobileBangDim;
       bangMat.uniforms.uColorHot.value.copy(colGoldCore).lerp(colQgpMid, wPlasma * 0.65);
-      bangMat.uniforms.uColorCool.value.copy(colAmberMid).lerp(colCmbMid, Math.min(1, Math.max(0, (s - 0.14) / 0.16)));
-      bangParticles.position.set(bx, by, -8.5);
+      bangMat.uniforms.uColorCool.value.copy(colAmberMid).lerp(colCmbMid, Math.min(1, Math.max(0, (s - 0.12) / 0.16)));
+      bangParticles.position.set(bangRightX, by, -8.5);
       bangParticles.visible = bangMat.uniforms.uOpacity.value > 0.01;
 
       // ── STAGE II/III: CMB Anisotropy Sphere ──
       cmbMat.uniforms.uTime.value = elapsed;
-      cmbMat.uniforms.uOpacity.value = Math.min(0.26, wCmb * 0.26);
+      cmbMat.uniforms.uOpacity.value = Math.min(0.24, wCmb * 0.24);
       cmbSphere.visible = cmbMat.uniforms.uOpacity.value > 0.01;
       cmbSphere.rotation.y = elapsed * 0.03 + s * 0.45;
 
-      // ── STAGE III: Two Revolving Atoms Spiral Together on RIGHT beside Research Pillars! ──
-      const atomVis = Math.max(wAtoms, wFusionFlash * 0.9);
-      fusionGroup.visible = atomVis > 0.02;
+      // ── STAGE III: Two Revolving Atoms (strictly hidden during Hero & About!) ──
+      const atomsShown = atomGate > 0.02;
+      const flashShown = wFusionFlash > 0.02;
+      fusionGroup.visible = atomsShown || flashShown;
       if (fusionGroup.visible) {
-        const approach = THREE.MathUtils.smoothstep(s, sAtoms - 0.06, sFusion - 0.04);
-        const sep = THREE.MathUtils.lerp(isTabletUp ? 2.55 : 1.9, 0.18, approach);
+        fusionGroup.position.set(stageRightX, isTabletUp ? 1.45 : 2.1, -5.8);
+        const approach = THREE.MathUtils.smoothstep(s, sAtoms - 0.05, sFusion - 0.05);
+        const sep = THREE.MathUtils.lerp(isTabletUp ? 2.4 : 1.8, 0.18, approach);
         const orbitAngle = elapsed * (1.15 + approach * 3.4) + approach * 3.8;
         const ax = Math.cos(orbitAngle) * sep;
         const ay = Math.sin(orbitAngle) * sep * 0.48;
         const az = Math.sin(orbitAngle) * sep * 0.42;
 
-        atomA.atom.position.set(ax, ay, az);
-        atomB.atom.position.set(-ax, -ay, -az);
-        atomA.atom.rotation.y = elapsed * 0.7;
-        atomB.atom.rotation.y = -elapsed * 0.8;
-
-        const aOpacity = Math.min(1.0, wAtoms * 1.25) * (1.0 - THREE.MathUtils.smoothstep(s, sFusion - 0.11, sFusion - 0.03)) * mobileDim;
-        const atomsShown = aOpacity > 0.03;
+        const aOpacity = Math.min(1.0, atomGate * 1.1) * mobileDim;
         atomA.atom.visible = atomsShown;
         atomB.atom.visible = atomsShown;
         bridgeLine.visible = atomsShown;
         if (atomsShown) {
+          atomA.atom.position.set(ax, ay, az);
+          atomB.atom.position.set(-ax, -ay, -az);
+          atomA.atom.rotation.y = elapsed * 0.7;
+          atomB.atom.rotation.y = -elapsed * 0.8;
           [atomA, atomB].forEach((at) => {
             at.nucMat.opacity = aOpacity;
             at.nMat.opacity = aOpacity;
@@ -1468,11 +1481,10 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
             at.shells.forEach((sh) => {
               const eAng = elapsed * sh.speed + sh.phase;
               sh.electron.position.set(Math.cos(eAng) * sh.radius, Math.sin(eAng) * sh.radius, 0);
-              sh.ringMat.opacity = aOpacity * 0.68;
+              sh.ringMat.opacity = aOpacity * 0.7;
               sh.elecMat.opacity = aOpacity;
             });
           });
-
           const bArr = bridgePosAttr.array as Float32Array;
           bArr[0] = ax; bArr[1] = ay; bArr[2] = az;
           bArr[3] = -ax; bArr[4] = -ay; bArr[5] = -az;
@@ -1480,11 +1492,11 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
           bridgeMat.opacity = aOpacity * (0.4 + approach * 0.55);
         }
 
+        fusionFlash.visible = flashShown;
         fusionFlash.quaternion.copy(camera.quaternion);
         fusionFlashMat.uniforms.uTime.value = elapsed;
-        fusionFlashMat.uniforms.uOpacity.value = wFusionFlash * 0.92 * mobileDim;
-        fusionFlash.scale.setScalar(0.65 + wFusionFlash * 0.9);
-        fusionGroup.position.set(stageRightX, isTabletUp ? 1.4 : 2.1, -5.8);
+        fusionFlashMat.uniforms.uOpacity.value = wFusionFlash * 0.9 * mobileDim;
+        fusionFlash.scale.setScalar(0.65 + wFusionFlash * 0.85);
       }
 
       // ── Starfield Ignites Star-by-Star ──
@@ -1494,42 +1506,40 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
       starField.rotation.y = elapsed * 0.012 + s * 0.38 + pointer.x * 0.04;
       starField.rotation.x = pointer.y * 0.03 + s * 0.14;
 
-      // ── Cosmic Web Filaments (gently appear late as Galaxy forms!) ──
-      const webVis = wWeb * 0.75 + wGalaxy * 0.42;
-      webLineMat.opacity = Math.min(0.28, webVis * 0.28);
+      // ── Cosmic Web Filaments ──
+      const webVis = wWeb * 0.75 + wGalaxy * 0.4;
+      webLineMat.opacity = Math.min(0.26, webVis * 0.26);
       webNodeMat.uniforms.uTime.value = elapsed;
-      webNodeMat.uniforms.uOpacity.value = Math.min(0.68, webVis * 0.68);
+      webNodeMat.uniforms.uOpacity.value = Math.min(0.66, webVis * 0.66);
       webLines.visible = webLineMat.opacity > 0.01;
       webPoints.visible = webNodeMat.uniforms.uOpacity.value > 0.01;
       webLines.rotation.y = elapsed * 0.009 + pointer.x * 0.035 + s * 0.22;
       webPoints.rotation.y = webLines.rotation.y;
 
-      // ── STAGE IV (Dust Ring ONLY!) → V (Sun Born) → VI (Planets & Moons!) on RIGHT side! ──
-      const dustActive = Math.max(wDustDisk, wSun * 0.18, planetForm * 0.08);
+      // ── STAGE IV (Dust Ring ONLY!) → V (Sun Born) → VI (Planets & Moons!) LOCKED RIGHT! ──
+      const dustActive = Math.max(wDustDisk, wSun * 0.16, planetForm * 0.08);
       sunGroup.visible = dustActive > 0.01 || wSun > 0.01;
-      sunGroup.position.set(stageRightX, isTabletUp ? 1.45 : 1.9, -5.6);
+      sunGroup.position.set(stageRightX, isTabletUp ? 1.4 : 1.9, -5.6);
 
       const sunShow = wSun;
       sunMesh.visible = sunShow > 0.02;
       sunMat.uniforms.uTime.value = elapsed;
       sunMat.uniforms.uOpacity.value = Math.min(1.0, sunShow * 1.15);
       coronaMat.uniforms.uTime.value = elapsed;
-      coronaMat.uniforms.uOpacity.value = Math.min(0.92, wDustDisk * 0.28 + sunShow * 0.85) * mobileDim;
+      coronaMat.uniforms.uOpacity.value = Math.min(0.92, wDustDisk * 0.26 + sunShow * 0.85) * mobileDim;
       coronaMesh.quaternion.copy(camera.quaternion);
-      const sunScale = THREE.MathUtils.lerp(0.28, isTabletUp ? 1.0 : 0.74, Math.pow(sunShow, 0.85));
+      const sunScale = THREE.MathUtils.lerp(0.28, isTabletUp ? 0.94 : 0.7, Math.pow(sunShow, 0.85));
       sunMesh.scale.setScalar(sunScale);
-      coronaMesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.05, sunShow));
+      coronaMesh.scale.setScalar(THREE.MathUtils.lerp(0.65, 1.02, sunShow));
       sunGroup.scale.setScalar(1.0);
 
-      // Rich swirling proto-planetary dust ring shines vividly alone in Stage IV!
       dustMat.uniforms.uTime.value = elapsed;
-      dustMat.uniforms.uOpacity.value = (wDustDisk * 0.95 + wSun * 0.25 * (1.0 - planetForm * 0.7)) * mobileDim;
+      dustMat.uniforms.uOpacity.value = (wDustDisk * 0.95 + wSun * 0.22 * (1.0 - planetForm * 0.7)) * mobileDim;
       protoDustRing.rotation.z = elapsed * 0.22;
 
-      // Planets & orbiting Moons coalesce smoothly AFTER the Sun ignites!
       planetHandles.forEach((ph) => {
         const ang = elapsed * ph.speed + ph.phase;
-        const curR = ph.radius * THREE.MathUtils.lerp(0.68, 1.0, planetForm);
+        const curR = ph.radius * THREE.MathUtils.lerp(0.68, 0.96, planetForm);
         ph.mesh.position.set(Math.cos(ang) * curR, Math.sin(ang) * curR, 0);
         ph.mesh.visible = planetForm > 0.02;
         ph.mesh.scale.setScalar(THREE.MathUtils.lerp(0.24, 1.0, planetForm));
@@ -1551,56 +1561,48 @@ export function CosmosCanvas({ motionEnabled }: CosmosCanvasProps) {
         }
       });
 
-      // ── STAGE VII ONLY: Distant Grand-Design Spiral Galaxy serenely emerges left of Solar System! ──
-      const galaxyOpacity = wGalaxy * 0.92 * mobileDim;
+      // ── STAGE VII ONLY: Distant Spiral Galaxy in upper-RIGHT sky behind Solar System! ──
+      const galaxyOpacity = wGalaxy * 0.88 * mobileDim;
       galaxyGroup.visible = galaxyOpacity > 0.01;
       if (galaxyGroup.visible) {
         galaxyMat.uniforms.uTime.value = elapsed;
         galaxyMat.uniforms.uOpacity.value = galaxyOpacity;
         corePlaneMat.uniforms.uTime.value = elapsed;
-        corePlaneMat.uniforms.uOpacity.value = 0.62 * galaxyOpacity;
-        galaxyGroup.scale.setScalar(THREE.MathUtils.lerp(0.55, isTabletUp ? 0.96 : 0.7, wGalaxy));
-        galaxyGroup.position.set(isTabletUp ? -3.1 : 0.0, isTabletUp ? 2.1 : 3.5, -10.2);
+        corePlaneMat.uniforms.uOpacity.value = 0.58 * galaxyOpacity;
+        galaxyGroup.scale.setScalar(THREE.MathUtils.lerp(0.48, isTabletUp ? 0.78 : 0.65, wGalaxy));
+        galaxyGroup.position.set(isWide ? 4.4 : isTabletUp ? 3.2 : 0.0, isTabletUp ? 4.0 : 3.8, -12.6);
         galaxyPoints.rotation.z = -elapsed * 0.075 - s * 1.3;
         corePlane.rotation.z = -elapsed * 0.06 - s * 0.95;
         galaxyGroup.rotation.x = 0.96 + pointer.y * 0.08;
         galaxyGroup.rotation.y = -0.24 + pointer.x * 0.1;
       }
 
-      // ── Spacetime Fabric LOCKED directly beneath active RIGHT-side phenomenon! ──
+      // ── Spacetime Fabric LOCKED directly beneath active RIGHT-side phenomenon from s=0 -> 1! ──
       horizonMat.uniforms.uTime.value = elapsed;
       horizonMat.uniforms.uStretch.value = wPlasma * 0.98;
       const depth =
         wBang * 1.18 +
         wPlasma * 0.58 +
-        wAtoms * 0.72 +
+        atomGate * 0.72 +
         wDustDisk * 0.46 +
         wSun * 0.96 +
-        (1.0 - Math.min(1, wBang + wPlasma + wAtoms + wDustDisk + wSun)) * 0.72;
+        (1.0 - Math.min(1, wBang + wPlasma + atomGate + wDustDisk + wSun)) * 0.72;
       horizonMat.uniforms.uFunnelDepth.value = Math.min(1.22, Math.max(0.42, depth));
       horizonMat.uniforms.uOpacity.value =
-        0.24 + wBang * 0.18 + wPlasma * 0.12 + wAtoms * 0.14 + wDustDisk * 0.1 + wSun * 0.12;
+        0.24 + wBang * 0.18 + wPlasma * 0.12 + atomGate * 0.14 + wDustDisk * 0.1 + wSun * 0.12;
       horizonMat.uniforms.uAccent.value
         .copy(colGridGold)
         .lerp(colGridQgp, wPlasma * 0.8)
-        .lerp(colGridCmb, (wCmb + wAtoms * 0.65) * 0.75);
-      horizonGrid.position.x = THREE.MathUtils.lerp(
-        isWide ? 2.15 : 0,
-        stageRightX,
-        Math.min(1, s * 2.5)
-      );
-      horizonGrid.position.z = THREE.MathUtils.lerp(-3.5, -5.2, Math.min(1, s * 0.9));
-      horizonGrid.position.y = THREE.MathUtils.lerp(-2.35, -3.1, Math.min(1, s * 1.1));
+        .lerp(colGridCmb, (wCmb + atomGate * 0.65) * 0.75);
+      horizonGrid.position.x = stageRightX;
+      horizonGrid.position.z = -5.4;
+      horizonGrid.position.y = -2.85;
       horizonGrid.rotation.z = Math.sin(elapsed * 0.18) * 0.02 + pointer.x * 0.02;
 
-      camera.position.x = pointer.x * 1.05;
-      camera.position.y = THREE.MathUtils.lerp(2.2, 3.25, s) + pointer.y * 0.5;
-      camera.position.z = THREE.MathUtils.lerp(13.6, 15.2, s);
-      camera.lookAt(
-        THREE.MathUtils.lerp(isTabletUp ? 0.5 : 0, 0.3, s),
-        THREE.MathUtils.lerp(0.2, 0.0, s),
-        -4.5
-      );
+      camera.position.x = pointer.x * 0.65;
+      camera.position.y = 2.55 + pointer.y * 0.45;
+      camera.position.z = 13.8;
+      camera.lookAt(0, 0.2, -4.5);
 
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(renderFrame);

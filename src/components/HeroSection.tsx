@@ -21,16 +21,15 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
-  const textParallaxY = useTransform(scrollYProgress, [0, 1], [0, 56]);
-  const portraitParallaxY = useTransform(scrollYProgress, [0, 1], [0, -36]);
+  const textParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
 
-  // 3D magnetic tilt on portrait card
+  // Subtle 3D tilt on compact editorial portrait
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const handlePortraitMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -py * 11, ry: px * 11 });
+    setTilt({ rx: -py * 10, ry: px * 10 });
   };
   const resetTilt = () => setTilt({ rx: 0, ry: 0 });
 
@@ -40,13 +39,11 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
       ref={sectionRef}
       className="relative min-h-screen flex flex-col justify-center pt-28 pb-16 sm:pt-32 sm:pb-20 px-4 sm:px-6 lg:px-8 overflow-x-clip"
     >
-      <div
-        className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center"
-      >
-        {/* Left Column: Editorial Identity */}
+      <div className="max-w-7xl mx-auto w-full">
+        {/* ALL Hero content lives cleanly on the LEFT side; RIGHT sky is 100% open for Big Bang! */}
         <motion.div
           style={{ y: textParallaxY }}
-          className="lg:col-span-7 flex flex-col items-start rounded-3xl bg-void/35 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-4 -m-4 lg:p-0 lg:m-0 [text-shadow:0_2px_20px_rgba(3,5,11,0.92)]"
+          className="w-full lg:w-[58%] flex flex-col items-start rounded-3xl bg-void/35 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none p-4 -m-4 lg:p-0 lg:m-0 [text-shadow:0_2px_20px_rgba(3,5,11,0.92)]"
         >
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -64,49 +61,80 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.08 }}
-            className="font-serif text-[2.2rem] sm:text-[3.45rem] md:text-[4rem] lg:text-[3.55rem] xl:text-[4.45rem] leading-[1.04] tracking-tight text-starlight whitespace-nowrap"
+            className="font-serif text-[2.2rem] sm:text-[3.45rem] md:text-[4rem] lg:text-[3.6rem] xl:text-[4.35rem] leading-[1.04] tracking-tight text-starlight whitespace-nowrap"
           >
             Dr. Sai Swagat Mishra
           </motion.h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.16 }}
-            className="mt-5 text-base sm:text-xl text-starlight/85 font-light max-w-2xl leading-relaxed"
-          >
-            Exploring the geometry of the expanding Universe —{' '}
-            <span className="text-cosmos-300">Modified Gravity</span>,{' '}
-            <span className="text-gold-300">Dynamical Dark Energy</span>,{' '}
-            <span className="text-cosmos-300">Cosmological Tensions</span>, Cosmography &amp;
-            Gravitational Waves.
-          </motion.p>
-
+          {/* Compact Editorial Portrait + Intro Row (keeps portrait crisp & on left!) */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.24 }}
-            className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-nebula font-mono"
+            transition={{ duration: 0.8, delay: 0.16 }}
+            className="mt-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-gold-400" />
-              {PROFILE.department}, {PROFILE.affiliation}
-            </span>
-            <span className="hidden sm:inline text-white/20">|</span>
-            <span>Advisor (Ph.D.): {PROFILE.doctoralAdvisor}</span>
+            <div
+              onMouseMove={handlePortraitMove}
+              onMouseLeave={resetTilt}
+              className="relative w-32 sm:w-36 aspect-[4/5] shrink-0"
+              style={{ perspective: 900 }}
+            >
+              <div
+                className="pointer-events-none -inset-1.5 absolute rounded-2xl blur-lg opacity-55"
+                style={{
+                  background:
+                    'radial-gradient(circle at 30% 20%, rgba(240,200,120,0.42), transparent 60%), radial-gradient(circle at 80% 80%, rgba(114,184,255,0.34), transparent 65%)',
+                }}
+              />
+              <motion.div
+                animate={{ rotateX: tilt.rx, rotateY: tilt.ry }}
+                transition={{ type: 'spring', stiffness: 180, damping: 20 }}
+                className="relative w-full h-full rounded-2xl overflow-hidden border border-gold-400/45 bg-obsidian shadow-[0_20px_50px_-14px_rgba(0,0,0,0.9)]"
+              >
+                <img
+                  src={PROFILE.photoUrl}
+                  alt="Dr. Sai Swagat Mishra — Postdoctoral Researcher in Theoretical Cosmology"
+                  className="w-full h-full object-cover object-top"
+                />
+                <span className="absolute bottom-2 right-2 font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-void/85 border border-gold-400/40 text-gold-300 backdrop-blur-md">
+                  27 Q1
+                </span>
+              </motion.div>
+            </div>
+
+            <div className="space-y-2.5 min-w-0">
+              <p className="text-base sm:text-lg text-starlight/88 font-light leading-relaxed">
+                Exploring the geometry of the expanding Universe —{' '}
+                <span className="text-cosmos-300">Modified Gravity</span>,{' '}
+                <span className="text-gold-300">Dynamical Dark Energy</span>,{' '}
+                <span className="text-cosmos-300">Cosmological Tensions</span>, Cosmography &amp;
+                Gravitational Waves.
+              </p>
+              <div className="flex flex-col gap-1 text-xs text-nebula font-mono">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-gold-400 shrink-0" />
+                  <span>
+                    {PROFILE.department}, {PROFILE.affiliation}
+                  </span>
+                </span>
+                <span className="text-nebula/85">
+                  Advisor (Ph.D.): {PROFILE.doctoralAdvisor} · ORCID {PROFILE.orcid}
+                </span>
+              </div>
+            </div>
           </motion.div>
 
           {/* Primary CTAs */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.32 }}
-            className="mt-8 flex flex-wrap items-center gap-3"
+            transition={{ duration: 0.75, delay: 0.28 }}
+            className="mt-7 flex flex-wrap items-center gap-3"
           >
             <a
               href={PROFILE.cvPdfUrl}
               download={PROFILE.cvFileName}
-              className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm font-semibold bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 text-void shadow-[0_10px_40px_-10px_rgba(240,200,120,0.65)] hover:shadow-[0_12px_48px_-8px_rgba(240,200,120,0.85)] transition-all hover:-translate-y-0.5"
+              className="group inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 text-void shadow-[0_10px_40px_-10px_rgba(240,200,120,0.65)] hover:shadow-[0_12px_48px_-8px_rgba(240,200,120,0.85)] transition-all hover:-translate-y-0.5"
             >
               <Download className="w-4 h-4 transition-transform group-hover:translate-y-0.5" />
               Download CV (PDF)
@@ -115,7 +143,7 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
             <button
               type="button"
               onClick={onOpenCvPreview}
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full text-sm font-medium border border-white/15 bg-obsidian/70 backdrop-blur-md text-starlight hover:border-gold-400/50 hover:text-gold-300 transition-all"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-medium border border-white/15 bg-obsidian/70 backdrop-blur-md text-starlight hover:border-gold-400/50 hover:text-gold-300 transition-all"
             >
               <Eye className="w-4 h-4" />
               Preview CV
@@ -123,7 +151,7 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
 
             <a
               href="#publications"
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full text-sm font-medium border border-cosmos-400/30 bg-cosmos-500/10 text-cosmos-300 hover:bg-cosmos-500/20 hover:border-cosmos-300/60 transition-all"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-medium border border-cosmos-400/30 bg-cosmos-500/10 text-cosmos-300 hover:bg-cosmos-500/20 hover:border-cosmos-300/60 transition-all"
             >
               <BookOpen className="w-4 h-4" />
               28 Publications
@@ -135,8 +163,8 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.42 }}
-            className="mt-8 flex flex-wrap gap-2"
+            transition={{ duration: 0.75, delay: 0.36 }}
+            className="mt-6 flex flex-wrap gap-2"
           >
             {PROFILE_LINKS.map((link) => (
               <a
@@ -155,111 +183,31 @@ export function HeroSection({ onOpenCvPreview }: HeroSectionProps) {
               </a>
             ))}
           </motion.div>
-        </motion.div>
 
-        {/* Right Column: 3D Tilting Gravitational Halo Portrait */}
-        <motion.div
-          style={{ y: portraitParallaxY }}
-          className="lg:col-span-5 flex justify-center lg:justify-end"
-        >
+          {/* Metrics Ribbon on LEFT */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            onMouseMove={handlePortraitMove}
-            onMouseLeave={resetTilt}
-            className="relative w-[290px] sm:w-[340px] md:w-[370px] aspect-[4/5]"
-            style={{ perspective: 1100 }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.85, delay: 0.44 }}
+            className="mt-9 w-full grid grid-cols-2 sm:grid-cols-4 gap-3"
           >
-            {/* Outer slowly rotating orbital coordinate rings */}
-            <div className="pointer-events-none absolute -inset-8 rounded-full border border-dashed border-gold-400/20 animate-spin-slow" />
-            <div
-              className="pointer-events-none absolute -inset-4 rounded-[2.2rem] border border-cosmos-400/20 rotate-3"
-            />
-            <div
-              className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-2xl opacity-55"
-              style={{
-                background:
-                  'radial-gradient(circle at 30% 20%, rgba(240,200,120,0.34), transparent 55%), radial-gradient(circle at 75% 80%, rgba(114,184,255,0.28), transparent 60%)',
-              }}
-            />
-
-            {/* Tilting Portrait Frame */}
-            <motion.div
-              animate={{ rotateX: tilt.rx, rotateY: tilt.ry }}
-              transition={{ type: 'spring', stiffness: 180, damping: 20 }}
-              className="relative w-full h-full rounded-[1.8rem] overflow-hidden border border-gold-400/35 bg-obsidian shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)]"
-              style={{ transformStyle: 'preserve-3d' }}
-            >
-              <img
-                src={PROFILE.photoUrl}
-                alt="Dr. Sai Swagat Mishra — Postdoctoral Researcher in Theoretical Cosmology"
-                className="w-full h-full object-cover object-top scale-[1.02]"
-              />
-              {/* Subtle observatory gradient overlay along bottom */}
+            {METRICS.map((m) => (
               <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(3,5,11,0.06) 0%, transparent 45%, rgba(3,5,11,0.88) 100%)',
-                }}
-              />
-              {/* Floating telemetry nameplate */}
-              <div className="absolute bottom-4 inset-x-4 flex items-end justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-mono text-[9px] sm:text-[9.5px] uppercase tracking-[0.16em] text-gold-300/95 whitespace-nowrap">
-                    ORCID · {PROFILE.orcid}
-                  </p>
-                  <p className="font-serif text-xl text-starlight leading-tight mt-0.5">
-                    Hefei, China
-                  </p>
-                </div>
-                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] px-2.5 py-1 rounded-full bg-void/80 border border-gold-400/35 text-gold-300 backdrop-blur-md">
-                  27 Q1
-                </span>
-              </div>
-            </motion.div>
-
-            {/* Floating mini credential badge */}
-            <motion.div
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="hidden sm:flex items-center gap-2 absolute -left-8 top-12 cosmic-panel px-3.5 py-2 rounded-xl"
-            >
-              <span className="w-2 h-2 rounded-full bg-cosmos-400 shadow-[0_0_10px_#72b8ff]" />
-              <div className="leading-tight">
-                <p className="font-mono text-[9.5px] uppercase tracking-wider text-cosmos-300">
-                  DESI DR2 · GW
+                key={m.label}
+                className="cosmic-panel cosmic-panel-hover rounded-2xl p-4 reticle-corner"
+              >
+                <p className="font-serif text-3xl sm:text-4xl gold-gradient-text leading-none">
+                  <AnimatedCounter target={m.numericTarget} prefix={m.prefix} />
                 </p>
-                <p className="text-[11px] font-medium text-starlight">Bayesian &amp; SBI</p>
+                <p className="mt-1.5 text-xs font-medium text-starlight">{m.label}</p>
+                <p className="font-mono text-[9.5px] tracking-wider uppercase text-nebula/85 mt-0.5">
+                  {m.sublabel}
+                </p>
               </div>
-            </motion.div>
+            ))}
           </motion.div>
         </motion.div>
       </div>
-
-      {/* Metrics Ribbon */}
-      <motion.div
-        initial={{ opacity: 0, y: 28 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.48 }}
-        className="max-w-7xl mx-auto w-full mt-16 lg:mt-20 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
-      >
-        {METRICS.map((m) => (
-          <div
-            key={m.label}
-            className="cosmic-panel cosmic-panel-hover rounded-2xl p-4 sm:p-5 reticle-corner"
-          >
-            <p className="font-serif text-4xl sm:text-5xl gold-gradient-text leading-none">
-              <AnimatedCounter target={m.numericTarget} prefix={m.prefix} />
-            </p>
-            <p className="mt-2 text-xs sm:text-sm font-medium text-starlight">{m.label}</p>
-            <p className="font-mono text-[10px] tracking-wider uppercase text-nebula/85 mt-0.5">
-              {m.sublabel}
-            </p>
-          </div>
-        ))}
-      </motion.div>
     </section>
   );
 }

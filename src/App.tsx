@@ -89,13 +89,13 @@ export function App() {
             onTopicChange={setSelectedTopic}
           />
 
-          {/* Open Sky Split Window: Stage IV — Planetary Dust Ring (NO galaxy!) */}
+          {/* Open Sky Split Window: Stage IV — Planetary Dust Ring (Left caption, Right animation!) */}
           <section
             id="interlude-fusion"
-            className="relative min-h-[60vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
+            className="relative min-h-[54vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
           >
-            <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 items-center">
-              <div className="lg:col-span-5 text-center lg:text-left pt-36 lg:pt-0">
+            <div className="max-w-7xl mx-auto w-full">
+              <div className="w-full lg:w-[54%] text-center lg:text-left pt-36 lg:pt-0">
                 <p className="telemetry-label mb-2">Stage IV · 100 → 250 Myr</p>
                 <p className="font-serif italic text-3xl sm:text-4xl text-starlight/90 leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
                   A swirling proto-planetary dust ring gathers in the void.
@@ -104,7 +104,6 @@ export function App() {
                   Next, gravity compresses the center until a golden Sun ignites, followed by newborn planets and moons.
                 </p>
               </div>
-              <div className="lg:col-span-7 min-h-[260px]" />
             </div>
           </section>
 

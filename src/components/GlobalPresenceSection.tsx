@@ -26,18 +26,18 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
   };
 
   return (
-    <section id="global" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+    <section id="global" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <SectionHeading
-          eyebrow="05 · Global Footprint"
-          title="International Events,"
-          italicAccent="Talks & Lectures"
-          description="Explore an interactive 3D orbit of collaborations, postdoctoral research, and in-person presentations across China, India, Italy, Norway, Egypt, Thailand, and Vietnam."
-        />
+        <div className="w-full lg:w-[58%] space-y-8">
+          <SectionHeading
+            eyebrow="05 · Global Footprint"
+            title="International Events,"
+            italicAccent="Talks & Lectures"
+            description="Explore an interactive 3D orbit of collaborations, postdoctoral research, and in-person presentations across China, India, Italy, Norway, Egypt, Thailand, and Vietnam."
+          />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Interactive 3D Globe */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
+          <div>
             <ResearchGlobe
               selectedPinId={selectedPinId}
               onSelectPin={handleSelectPin}
@@ -45,8 +45,8 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
             />
           </div>
 
-          {/* Right Column: Tabbed Talks & Conferences */}
-          <div className="lg:col-span-7">
+          {/* Tabbed Talks & Conferences */}
+          <div>
             <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-full border border-white/12 bg-obsidian/70 backdrop-blur-md mb-6">
               {[
                 { key: 'talks' as const, label: `Talks & Posters (${TALKS.length})`, Icon: Mic2 },
