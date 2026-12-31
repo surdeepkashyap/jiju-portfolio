@@ -260,8 +260,16 @@ export function ContactAndFooter({
         </div>
       </section>
 
+      {/* Open Cosmic Finale window revealing Stage VII Sun & Orbiting Worlds */}
+      <div className="relative py-24 sm:py-32 px-4 text-center pointer-events-none select-none">
+        <p className="telemetry-label mb-3">Stage VII · 13.8 Billion Years Later</p>
+        <p className="font-serif italic text-3xl sm:text-5xl text-starlight/90 max-w-2xl mx-auto leading-tight [text-shadow:0_4px_28px_rgba(3,5,11,0.92)]">
+          From a primordial spark to galaxies, suns, and worlds.
+        </p>
+      </div>
+
       {/* Footer */}
-      <footer className="relative border-t border-white/[0.08] py-8 px-4 sm:px-6 lg:px-8 bg-void/70 backdrop-blur-md">
+      <footer className="relative border-t border-white/[0.08] pt-8 pb-24 sm:pb-20 px-4 sm:px-6 lg:px-8 bg-void/75 backdrop-blur-md">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-nebula">
           <div className="flex items-center gap-3">
             <span className="font-serif italic text-lg text-gold-300">Dr. Sai Swagat Mishra</span>
