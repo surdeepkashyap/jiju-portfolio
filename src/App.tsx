@@ -84,10 +84,34 @@ export function App() {
         <main className="relative z-10">
           <HeroSection onOpenCvPreview={() => setCvPreviewOpen(true)} />
           <AboutAndResearch onSelectTopicFilter={handleSelectTopicFilter} />
+
+          {/* Open Sky Window: Stage III — Two Revolving Atoms Spiral & Fuse */}
+          <div
+            id="interlude-atoms"
+            className="relative min-h-[58vh] flex flex-col items-center justify-end pb-10 sm:pb-12 px-4 text-center pointer-events-none select-none"
+          >
+            <p className="telemetry-label mb-2">Stage III · 380 kyr → 100 Myr</p>
+            <p className="font-serif italic text-2xl sm:text-4xl text-starlight/90 max-w-xl mx-auto leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
+              First atoms revolve together, spiraling toward fusion.
+            </p>
+          </div>
+
           <PublicationsSection
             selectedTopic={selectedTopic}
             onTopicChange={setSelectedTopic}
           />
+
+          {/* Open Sky Window: Stage IV — Fusion Ignites Newborn Star & Dust Disk */}
+          <div
+            id="interlude-fusion"
+            className="relative min-h-[58vh] flex flex-col items-center justify-end pb-10 sm:pb-12 px-4 text-center pointer-events-none select-none"
+          >
+            <p className="telemetry-label mb-2">Stage IV · 100 Myr → 2 Gyr</p>
+            <p className="font-serif italic text-2xl sm:text-4xl text-starlight/90 max-w-xl mx-auto leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
+              Atomic fusion sparks newborn stars and swirling planetary dust.
+            </p>
+          </div>
+
           <JourneySection />
           <GlobalPresenceSection motionEnabled={motionEnabled} />
           <AwardsAndTeachingSection />

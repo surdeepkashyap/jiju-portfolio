@@ -261,7 +261,10 @@ export function ContactAndFooter({
       </section>
 
       {/* Open Cosmic Finale window revealing Stage VII Sun & Orbiting Worlds */}
-      <div className="relative py-24 sm:py-32 px-4 text-center pointer-events-none select-none">
+      <div
+        id="interlude-finale"
+        className="relative min-h-[60vh] flex flex-col items-center justify-end pb-14 sm:pb-16 pt-24 px-4 text-center pointer-events-none select-none"
+      >
         <p className="telemetry-label mb-3">Stage VII · 13.8 Billion Years Later</p>
         <p className="font-serif italic text-3xl sm:text-5xl text-starlight/90 max-w-2xl mx-auto leading-tight [text-shadow:0_4px_28px_rgba(3,5,11,0.92)]">
           From a primordial spark to galaxies, suns, and worlds.

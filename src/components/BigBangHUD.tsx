@@ -5,6 +5,7 @@ import { COSMIC_EPOCHS, getEpochAtProgress } from '../data/cosmicEpochs';
 
 export function BigBangHUD() {
   const [progress, setProgress] = useState(0);
+  const [epochIdx, setEpochIdx] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -12,16 +13,22 @@ export function BigBangHUD() {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       setProgress(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
     };
+    const onEpoch = (e: Event) => {
+      const idx = (e as CustomEvent<number>).detail;
+      if (typeof idx === 'number') setEpochIdx(idx);
+    };
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
+    window.addEventListener('cosmos-epoch', onEpoch);
     return () => {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
+      window.removeEventListener('cosmos-epoch', onEpoch);
     };
   }, []);
 
-  const epoch = getEpochAtProgress(progress);
+  const epoch = epochIdx !== null ? COSMIC_EPOCHS[epochIdx] ?? getEpochAtProgress(progress) : getEpochAtProgress(progress);
 
   const jumpToEpoch = (targetSectionId: string, scrollStart: number) => {
     const el = document.getElementById(targetSectionId);
