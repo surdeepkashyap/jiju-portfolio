@@ -84,33 +84,29 @@ export function App() {
         <main className="relative z-10">
           <HeroSection onOpenCvPreview={() => setCvPreviewOpen(true)} />
           <AboutAndResearch onSelectTopicFilter={handleSelectTopicFilter} />
-
-          {/* Open Sky Window: Stage III — Two Revolving Atoms Spiral & Fuse */}
-          <div
-            id="interlude-atoms"
-            className="relative min-h-[58vh] flex flex-col items-center justify-end pb-10 sm:pb-12 px-4 text-center pointer-events-none select-none"
-          >
-            <p className="telemetry-label mb-2">Stage III · 380 kyr → 100 Myr</p>
-            <p className="font-serif italic text-2xl sm:text-4xl text-starlight/90 max-w-xl mx-auto leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
-              First atoms revolve together, spiraling toward fusion.
-            </p>
-          </div>
-
           <PublicationsSection
             selectedTopic={selectedTopic}
             onTopicChange={setSelectedTopic}
           />
 
-          {/* Open Sky Window: Stage IV — Fusion Ignites Newborn Star & Dust Disk */}
-          <div
+          {/* Open Sky Split Window: Stage IV — Planetary Dust Ring (NO galaxy!) */}
+          <section
             id="interlude-fusion"
-            className="relative min-h-[58vh] flex flex-col items-center justify-end pb-10 sm:pb-12 px-4 text-center pointer-events-none select-none"
+            className="relative min-h-[60vh] px-4 sm:px-6 lg:px-8 flex items-center pointer-events-none select-none"
           >
-            <p className="telemetry-label mb-2">Stage IV · 100 Myr → 2 Gyr</p>
-            <p className="font-serif italic text-2xl sm:text-4xl text-starlight/90 max-w-xl mx-auto leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
-              Atomic fusion sparks newborn stars and swirling planetary dust.
-            </p>
-          </div>
+            <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5 text-center lg:text-left pt-36 lg:pt-0">
+                <p className="telemetry-label mb-2">Stage IV · 100 → 250 Myr</p>
+                <p className="font-serif italic text-3xl sm:text-4xl text-starlight/90 leading-tight [text-shadow:0_4px_24px_rgba(3,5,11,0.95)]">
+                  A swirling proto-planetary dust ring gathers in the void.
+                </p>
+                <p className="mt-3 text-sm text-nebula/90 [text-shadow:0_2px_12px_rgba(3,5,11,0.95)]">
+                  Next, gravity compresses the center until a golden Sun ignites, followed by newborn planets and moons.
+                </p>
+              </div>
+              <div className="lg:col-span-7 min-h-[260px]" />
+            </div>
+          </section>
 
           <JourneySection />
           <GlobalPresenceSection motionEnabled={motionEnabled} />
