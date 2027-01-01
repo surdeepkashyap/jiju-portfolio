@@ -2,9 +2,11 @@ import { useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
+  CloudUpload,
   Download,
   Edit3,
   FolderPlus,
+  Loader2,
   Lock,
   LogOut,
   Plus,
@@ -25,11 +27,13 @@ export function DevPortal() {
     lastSavedAt,
     saveState,
     saveError,
+    hasUnpublishedChanges,
     setIsEditing,
     closeDevLogin,
     login,
     logout,
     updateData,
+    publishChanges,
     resetToDefaults,
     exportJson,
     importJson,
@@ -110,7 +114,7 @@ export function DevPortal() {
     setProjTags('');
     setProjLink('');
     setAddModal(null);
-    notify('Project added');
+    notify('Project added — click Publish to go live');
     setTimeout(() => {
       document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
@@ -140,7 +144,7 @@ export function DevPortal() {
     setPubTitle('');
     setPubDoi('');
     setAddModal(null);
-    notify('Publication added');
+    notify('Publication added — click Publish to go live');
   };
 
   const handleAddSimple = (e: FormEvent) => {
@@ -160,7 +164,7 @@ export function DevPortal() {
           ...prev.awards,
         ],
       }));
-      notify('Award / grant added');
+      notify('Award / grant added — click Publish to go live');
     } else if (addModal === 'talk') {
       updateData((prev) => ({
         ...prev,
@@ -176,7 +180,7 @@ export function DevPortal() {
           ...prev.talks,
         ],
       }));
-      notify('Talk added');
+      notify('Talk added — click Publish to go live');
     } else if (addModal === 'timeline') {
       updateData((prev) => ({
         ...prev,
@@ -192,7 +196,7 @@ export function DevPortal() {
           ...prev.timeline,
         ],
       }));
-      notify('Timeline item added');
+      notify('Timeline item added — click Publish to go live');
     }
     setSimpleTitle('');
     setSimpleMeta1('');
@@ -295,7 +299,7 @@ export function DevPortal() {
 
               <p className="mt-4 text-[11px] text-nebula/80 leading-relaxed">
                 Secured server-side on <strong className="text-starlight">Cloudflare Workers</strong>.
-                Edits you save publish live to <strong className="text-starlight">Cloudflare KV</strong> so every visitor sees updates immediately.
+                Make edits as a draft, then click <strong className="text-starlight">Publish</strong> in the toolbar to update the live site for every visitor.
               </p>
             </motion.div>
           </motion.div>
@@ -377,6 +381,48 @@ export function DevPortal() {
 
             <button
               type="button"
+              disabled={saveState === 'saving'}
+              onClick={async () => {
+                // Allow any focused contentEditable field to blur and flush its edit first
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+                const res = await publishChanges();
+                if (res.ok) notify('All changes published live!');
+                else notify(res.error ?? 'Publish failed');
+              }}
+              className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all disabled:opacity-60 ${
+                hasUnpublishedChanges
+                  ? 'bg-gradient-to-r from-teal-300 to-emerald-400 text-void shadow-[0_0_20px_-4px_rgba(45,212,191,0.75)] hover:brightness-110'
+                  : 'bg-white/[0.06] border border-white/15 text-starlight/85 hover:bg-white/12'
+              }`}
+              title={
+                hasUnpublishedChanges
+                  ? 'Publish all draft changes live for every visitor'
+                  : 'All changes are currently live (click to republish)'
+              }
+            >
+              {saveState === 'saving' ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Publishing...
+                </>
+              ) : hasUnpublishedChanges ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-void animate-pulse" />
+                  <CloudUpload className="w-3.5 h-3.5" />
+                  Publish
+                </>
+              ) : (
+                <>
+                  <Check className="w-3.5 h-3.5 text-teal-300" />
+                  Published
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 exportJson();
                 notify('Exported portfolio-data.json');
@@ -439,6 +485,10 @@ export function DevPortal() {
           ) : saveState === 'saving' ? (
             <span className="font-mono text-[9.5px] text-cosmos-300 pr-2">
               Publishing to Cloudflare...
+            </span>
+          ) : hasUnpublishedChanges ? (
+            <span className="font-mono text-[9.5px] text-teal-300 pr-2">
+              Unpublished changes · Click Publish to go live
             </span>
           ) : lastSavedAt ? (
             <span className="font-mono text-[9.5px] text-gold-300/80 pr-2">
