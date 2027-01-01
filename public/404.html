@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirecting...</title>
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var isDev = /\/dev\/?$/.test(path);
+        var base = path.replace(/\/dev\/?$/, '/');
+        if (!base.endsWith('/')) base += '/';
+        if (isDev) {
+          window.location.replace(base + '?route=dev');
+        } else {
+          window.location.replace(base);
+        }
+      })();
+    </script>
+  </head>
+  <body style="background:#03050b;color:#f5f7ff;font-family:sans-serif;padding:2rem;">
+    Redirecting to portfolio...
+  </body>
+</html>

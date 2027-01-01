@@ -4,15 +4,17 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
   Eye,
   Mail,
   MapPin,
   Phone,
+  Plus,
   Send,
+  Trash2,
   X,
 } from 'lucide-react';
-import { PROFILE, PROFILE_LINKS } from '../data/cvData';
+import { usePortfolio } from '../context/PortfolioContext';
+import { EditableText } from './Editable';
 import { SectionHeading } from './ParallaxUI';
 
 interface ContactAndFooterProps {
@@ -26,25 +28,86 @@ export function ContactAndFooter({
   onOpenCvPreview,
   onCloseCvPreview,
 }: ContactAndFooterProps) {
-  const [copiedEmail, setCopiedEmail] = useState(false);
+  const { data, isEditing, updateData } = usePortfolio();
+  const { profile, headings } = data;
+
+  const emails = profile.emails.length > 0 ? profile.emails : [profile.email];
+  const phones = profile.phones.length > 0 ? profile.phones : [profile.phone];
+  const primaryEmail = emails[0] ?? profile.email;
+  const ccEmails = emails.slice(1).filter(Boolean);
+
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [subject, setSubject] = useState('Research Collaboration Inquiry');
   const [message, setMessage] = useState('');
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(PROFILE.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 1800);
+  const handleCopy = (key: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1800);
   };
 
   const handleMailSubmit = (e: FormEvent) => {
     e.preventDefault();
     const body = encodeURIComponent(
-      `Hello Dr. Mishra,\n\n${message}\n\nBest regards,\n${senderName}${senderEmail ? `\n(${senderEmail})` : ''}`
+      `Hello ${profile.name},\n\n${message}\n\nBest regards,\n${senderName}${senderEmail ? `\n(${senderEmail})` : ''}`
     );
     const subj = encodeURIComponent(subject || 'Inquiry from Academic Portfolio');
-    window.location.href = `mailto:${PROFILE.email}?subject=${subj}&body=${body}`;
+    const ccPart = ccEmails.length > 0 ? `&cc=${encodeURIComponent(ccEmails.join(','))}` : '';
+    window.location.href = `mailto:${primaryEmail}?subject=${subj}${ccPart}&body=${body}`;
+  };
+
+  const updateEmailAt = (idx: number, next: string) => {
+    updateData((p) => {
+      const list = [...(p.profile.emails.length > 0 ? p.profile.emails : [p.profile.email])];
+      list[idx] = next;
+      return {
+        ...p,
+        profile: { ...p.profile, emails: list, email: list[0] ?? p.profile.email },
+      };
+    });
+  };
+
+  const addEmail = () => {
+    updateData((p) => {
+      const list = [...(p.profile.emails.length > 0 ? p.profile.emails : [p.profile.email]), 'name@domain.edu'];
+      return { ...p, profile: { ...p.profile, emails: list } };
+    });
+  };
+
+  const removeEmailAt = (idx: number) => {
+    updateData((p) => {
+      const list = p.profile.emails.filter((_, i) => i !== idx);
+      if (list.length === 0) return p;
+      return { ...p, profile: { ...p.profile, emails: list, email: list[0] } };
+    });
+  };
+
+  const updatePhoneAt = (idx: number, next: string) => {
+    updateData((p) => {
+      const list = [...(p.profile.phones.length > 0 ? p.profile.phones : [p.profile.phone])];
+      list[idx] = next;
+      return {
+        ...p,
+        profile: { ...p.profile, phones: list, phone: list[0] ?? p.profile.phone },
+      };
+    });
+  };
+
+  const addPhone = () => {
+    updateData((p) => {
+      const list = [...(p.profile.phones.length > 0 ? p.profile.phones : [p.profile.phone]), '+00 000 000 0000'];
+      return { ...p, profile: { ...p.profile, phones: list } };
+    });
+  };
+
+  const removePhoneAt = (idx: number) => {
+    updateData((p) => {
+      const list = p.profile.phones.filter((_, i) => i !== idx);
+      if (list.length === 0) return p;
+      return { ...p, profile: { ...p.profile, phones: list, phone: list[0] } };
+    });
   };
 
   return (
@@ -52,15 +115,42 @@ export function ContactAndFooter({
       <section id="contact" className="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="w-full lg:w-[58%] space-y-6">
-          <SectionHeading
-            eyebrow="08 · Connect & CV"
-            title="Collaborations, Talks"
-            italicAccent="& Full Curriculum Vitae"
-            description="Open to research collaborations in theoretical cosmology, modified gravity, observational inference, seminars, and academic discussions."
-          />
+            <SectionHeading
+              eyebrow={
+                <EditableText
+                  value={headings.contactEyebrow}
+                  onSave={(v) =>
+                    updateData((p) => ({ ...p, headings: { ...p.headings, contactEyebrow: v } }))
+                  }
+                />
+              }
+              title={
+                <EditableText
+                  value={headings.contactTitle}
+                  onSave={(v) =>
+                    updateData((p) => ({ ...p, headings: { ...p.headings, contactTitle: v } }))
+                  }
+                />
+              }
+              italicAccent={
+                <EditableText
+                  value={headings.contactAccent}
+                  onSave={(v) =>
+                    updateData((p) => ({ ...p, headings: { ...p.headings, contactAccent: v } }))
+                  }
+                />
+              }
+              description={
+                <EditableText
+                  value={headings.contactDesc}
+                  multiline
+                  onSave={(v) =>
+                    updateData((p) => ({ ...p, headings: { ...p.headings, contactDesc: v } }))
+                  }
+                />
+              }
+            />
 
-          <div className="flex flex-col gap-5">
-            {/* Direct Contact + CV Download Card */}
             <div className="flex flex-col gap-5">
               {/* Highlighted CV Card */}
               <div className="cosmic-panel rounded-2xl p-6 sm:p-7 reticle-corner border-gold-400/25">
@@ -69,12 +159,12 @@ export function ContactAndFooter({
                   Download Complete <span className="italic gold-gradient-text">Academic CV</span>
                 </h3>
                 <p className="text-sm text-nebula mt-2 leading-relaxed">
-                  Includes full affiliation details, all 28 peer-reviewed publications with DOI links, grants, international conferences, and teaching record (4 pages, PDF).
+                  Includes full affiliation details, all {data.publications.length} peer-reviewed publications with DOI links, grants, international conferences, and teaching record (4 pages, PDF).
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <a
-                    href={PROFILE.cvPdfUrl}
-                    download={PROFILE.cvFileName}
+                    href={profile.cvPdfUrl}
+                    download={profile.cvFileName}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-semibold bg-gradient-to-r from-gold-300 to-gold-500 text-void hover:brightness-110 transition-all"
                   >
                     <Download className="w-4 h-4" />
@@ -91,173 +181,264 @@ export function ContactAndFooter({
                 </div>
               </div>
 
-              {/* Contact Info */}
-              <div className="cosmic-panel rounded-2xl p-6 space-y-4 flex-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className="w-9 h-9 rounded-lg bg-gold-400/10 border border-gold-400/30 flex items-center justify-center text-gold-300 shrink-0">
-                      <Mail className="w-4 h-4" />
-                    </span>
-                    <div>
+              {/* Contact Info (Multiple Emails + Multiple Phones + Room 17007) */}
+              <div className="cosmic-panel rounded-2xl p-6 space-y-5 flex-1">
+                {/* Emails */}
+                <div className="flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-lg bg-gold-400/10 border border-gold-400/30 flex items-center justify-center text-gold-300 shrink-0 mt-0.5">
+                    <Mail className="w-4 h-4" />
+                  </span>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-center justify-between">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-nebula">
-                        Email
+                        Email{emails.length > 1 ? 's' : ''}
                       </p>
-                      <a
-                        href={`mailto:${PROFILE.email}`}
-                        className="text-sm font-medium text-starlight hover:text-gold-300 transition-colors break-all"
-                      >
-                        {PROFILE.email}
-                      </a>
+                      {isEditing && (
+                        <button
+                          type="button"
+                          onClick={addEmail}
+                          className="inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full border border-gold-400/35 text-gold-300 hover:bg-gold-400/10"
+                        >
+                          <Plus className="w-3 h-3" /> Add Email
+                        </button>
+                      )}
                     </div>
+                    {emails.map((em, idx) => {
+                      const key = `email-${idx}`;
+                      return (
+                        <div key={key} className="flex items-center justify-between gap-2">
+                          {isEditing ? (
+                            <EditableText
+                              value={em}
+                              onSave={(v) => updateEmailAt(idx, v)}
+                              className="text-sm font-medium text-starlight break-all flex-1"
+                            />
+                          ) : (
+                            <a
+                              href={`mailto:${em}`}
+                              className="text-sm font-medium text-starlight hover:text-gold-300 transition-colors break-all"
+                            >
+                              {em}
+                            </a>
+                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(key, em)}
+                              className="p-1.5 rounded-lg border border-white/12 text-nebula hover:text-gold-300 hover:border-gold-400/35 transition-colors"
+                              aria-label={`Copy ${em}`}
+                              title="Copy email"
+                            >
+                              {copiedKey === key ? (
+                                <Check className="w-3.5 h-3.5 text-teal-300" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            {isEditing && emails.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeEmailAt(idx)}
+                                className="p-1.5 rounded-lg border border-rose-400/30 text-rose-300 hover:bg-rose-500/15"
+                                aria-label="Remove email"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    className="p-2 rounded-lg border border-white/12 text-nebula hover:text-gold-300 hover:border-gold-400/35 transition-colors"
-                    aria-label="Copy email address"
-                    title="Copy email"
-                  >
-                    {copiedEmail ? (
-                      <Check className="w-3.5 h-3.5 text-teal-300" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
                 </div>
 
+                {/* Phones */}
                 <div className="flex items-start gap-3">
-                  <span className="w-9 h-9 rounded-lg bg-cosmos-500/10 border border-cosmos-400/30 flex items-center justify-center text-cosmos-300 shrink-0">
+                  <span className="w-9 h-9 rounded-lg bg-cosmos-500/10 border border-cosmos-400/30 flex items-center justify-center text-cosmos-300 shrink-0 mt-0.5">
                     <Phone className="w-4 h-4" />
                   </span>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-nebula">
-                      Phone
-                    </p>
-                    <a
-                      href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
-                      className="text-sm font-medium text-starlight hover:text-cosmos-300 transition-colors"
-                    >
-                      {PROFILE.phone}
-                    </a>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-nebula">
+                        Phone{phones.length > 1 ? 's' : ''}
+                      </p>
+                      {isEditing && (
+                        <button
+                          type="button"
+                          onClick={addPhone}
+                          className="inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full border border-cosmos-400/35 text-cosmos-300 hover:bg-cosmos-500/10"
+                        >
+                          <Plus className="w-3 h-3" /> Add Phone
+                        </button>
+                      )}
+                    </div>
+                    {phones.map((ph, idx) => {
+                      const key = `phone-${idx}`;
+                      return (
+                        <div key={key} className="flex items-center justify-between gap-2">
+                          {isEditing ? (
+                            <EditableText
+                              value={ph}
+                              onSave={(v) => updatePhoneAt(idx, v)}
+                              className="text-sm font-medium text-starlight flex-1"
+                            />
+                          ) : (
+                            <a
+                              href={`tel:${ph.replace(/\s+/g, '')}`}
+                              className="text-sm font-medium text-starlight hover:text-cosmos-300 transition-colors"
+                            >
+                              {ph}
+                            </a>
+                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(key, ph)}
+                              className="p-1.5 rounded-lg border border-white/12 text-nebula hover:text-cosmos-300 hover:border-cosmos-400/35 transition-colors"
+                              aria-label={`Copy ${ph}`}
+                              title="Copy phone number"
+                            >
+                              {copiedKey === key ? (
+                                <Check className="w-3.5 h-3.5 text-teal-300" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            {isEditing && phones.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removePhoneAt(idx)}
+                                className="p-1.5 rounded-lg border border-rose-400/30 text-rose-300 hover:bg-rose-500/15"
+                                aria-label="Remove phone"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
+                {/* Current Affiliation */}
                 <div className="flex items-start gap-3">
-                  <span className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/15 flex items-center justify-center text-starlight/85 shrink-0">
+                  <span className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/15 flex items-center justify-center text-starlight/85 shrink-0 mt-0.5">
                     <MapPin className="w-4 h-4" />
                   </span>
-                  <div>
+                  <div className="space-y-0.5">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-nebula">
                       Current Affiliation
                     </p>
                     <p className="text-sm text-starlight leading-snug">
-                      {PROFILE.department}, {PROFILE.affiliation}, {PROFILE.location}
+                      <EditableText
+                        value={profile.department}
+                        onSave={(v) =>
+                          updateData((p) => ({ ...p, profile: { ...p.profile, department: v } }))
+                        }
+                      />
+                      {', '}
+                      <EditableText
+                        value={profile.affiliation}
+                        onSave={(v) =>
+                          updateData((p) => ({ ...p, profile: { ...p.profile, affiliation: v } }))
+                        }
+                      />
+                      {', '}
+                      <EditableText
+                        value={profile.location}
+                        onSave={(v) =>
+                          updateData((p) => ({ ...p, profile: { ...p.profile, location: v } }))
+                        }
+                      />
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Mail Composer */}
-            <div className="cosmic-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
-              <div>
-                <span className="telemetry-label">Direct Transmission</span>
-                <h3 className="font-serif text-3xl text-starlight mt-1">Send a Message</h3>
-                <p className="text-xs sm:text-sm text-nebula mt-1.5">
-                  Composes a pre-addressed email in your default mail client to{' '}
-                  <span className="font-mono text-gold-300">{PROFILE.email}</span>.
-                </p>
+              {/* Mail Composer */}
+              <div className="cosmic-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <span className="telemetry-label">Direct Transmission</span>
+                  <h3 className="font-serif text-3xl text-starlight mt-1">Send a Message</h3>
+                  <p className="text-xs sm:text-sm text-nebula mt-1.5">
+                    Composes a pre-addressed email in your default mail client to{' '}
+                    <span className="font-mono text-gold-300">{primaryEmail}</span>
+                    {ccEmails.length > 0 && (
+                      <>
+                        {' '}
+                        (CC: <span className="font-mono text-cosmos-300">{ccEmails.join(', ')}</span>)
+                      </>
+                    )}
+                    .
+                  </p>
 
-                <form onSubmit={handleMailSubmit} className="mt-6 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <form onSubmit={handleMailSubmit} className="mt-6 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <label className="block">
+                        <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
+                          Your Name
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          value={senderName}
+                          onChange={(e) => setSenderName(e.target.value)}
+                          placeholder="Dr. / Prof. / Name"
+                          className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
+                          Your Email
+                        </span>
+                        <input
+                          type="email"
+                          value={senderEmail}
+                          onChange={(e) => setSenderEmail(e.target.value)}
+                          placeholder="you@university.edu"
+                          className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50"
+                        />
+                      </label>
+                    </div>
+
                     <label className="block">
                       <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
-                        Your Name
+                        Subject
                       </span>
                       <input
                         type="text"
-                        required
-                        value={senderName}
-                        onChange={(e) => setSenderName(e.target.value)}
-                        placeholder="Dr. / Prof. / Name"
-                        className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight focus:outline-none focus:border-gold-400/50"
                       />
                     </label>
+
                     <label className="block">
                       <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
-                        Your Email
+                        Message
                       </span>
-                      <input
-                        type="email"
-                        value={senderEmail}
-                        onChange={(e) => setSenderEmail(e.target.value)}
-                        placeholder="you@university.edu"
-                        className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50"
+                      <textarea
+                        required
+                        rows={4}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        placeholder="Write about a research collaboration, invited talk, dataset inquiry, or question..."
+                        className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50 resize-none"
                       />
                     </label>
-                  </div>
 
-                  <label className="block">
-                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
-                      Subject
-                    </span>
-                    <input
-                      type="text"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight focus:outline-none focus:border-gold-400/50"
-                    />
-                  </label>
-
-                  <label className="block">
-                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-nebula">
-                      Message
-                    </span>
-                    <textarea
-                      required
-                      rows={4}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Write about a research collaboration, invited talk, dataset inquiry, or question..."
-                      className="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-void/70 border border-white/12 text-sm text-starlight placeholder:text-nebula/50 focus:outline-none focus:border-gold-400/50 resize-none"
-                    />
-                  </label>
-
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-gradient-to-r from-cosmos-400 to-cosmos-500 text-void hover:brightness-110 transition-all shadow-[0_10px_32px_-12px_rgba(114,184,255,0.7)]"
-                  >
-                    <Send className="w-4 h-4" />
-                    Open in Email Client
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-gradient-to-r from-cosmos-400 to-cosmos-500 text-void hover:brightness-110 transition-all shadow-[0_10px_32px_-12px_rgba(114,184,255,0.7)]"
+                    >
+                      <Send className="w-4 h-4" />
+                      Open in Email Client
+                    </button>
+                  </form>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* All Academic Profiles Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {PROFILE_LINKS.map((link) => (
-              <a
-                key={link.id}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group cosmic-panel cosmic-panel-hover rounded-xl p-4 flex flex-col justify-between gap-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-bold text-gold-300 bg-gold-400/10 px-2 py-0.5 rounded">
-                    {link.badge}
-                  </span>
-                  <ExternalLink className="w-3.5 h-3.5 text-nebula/60 group-hover:text-gold-300 transition-colors" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-starlight">{link.label}</p>
-                  <p className="font-mono text-[10px] text-nebula truncate">{link.value}</p>
-                </div>
-              </a>
-            ))}
-          </div>
           </div>
         </div>
       </section>
@@ -299,12 +480,18 @@ export function ContactAndFooter({
       <footer className="relative border-t border-white/[0.08] pt-8 pb-24 sm:pb-20 px-4 sm:px-6 lg:px-8 bg-void/75 backdrop-blur-md">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-nebula">
           <div className="flex items-center gap-3">
-            <span className="font-serif italic text-lg text-gold-300">Dr. Sai Swagat Mishra</span>
+            <span className="font-serif italic text-lg text-gold-300">{profile.name}</span>
             <span className="text-white/20">|</span>
-            <span className="font-mono text-[10.5px]">Department of Astronomy, USTC</span>
+            <span className="font-mono text-[10.5px]">{profile.department}, USTC</span>
           </div>
           <p className="font-mono text-[10.5px] text-nebula/80">
-            © {new Date().getFullYear()} · Theoretical Cosmology Portfolio · Built with Three.js &amp; React
+            © {new Date().getFullYear()} ·{' '}
+            <EditableText
+              value={headings.footerNote}
+              onSave={(v) =>
+                updateData((p) => ({ ...p, headings: { ...p.headings, footerNote: v } }))
+              }
+            />
           </p>
         </div>
       </footer>
@@ -329,12 +516,12 @@ export function ContactAndFooter({
               <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10 bg-obsidian/90">
                 <div>
                   <span className="telemetry-label">Curriculum Vitae · PDF Preview</span>
-                  <p className="text-sm font-medium text-starlight">{PROFILE.name}</p>
+                  <p className="text-sm font-medium text-starlight">{profile.name}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <a
-                    href={PROFILE.cvPdfUrl}
-                    download={PROFILE.cvFileName}
+                    href={profile.cvPdfUrl}
+                    download={profile.cvFileName}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gold-400 text-void hover:bg-gold-300"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -351,8 +538,8 @@ export function ContactAndFooter({
                 </div>
               </div>
               <iframe
-                src={PROFILE.cvPdfUrl}
-                title="Dr. Sai Swagat Mishra Curriculum Vitae"
+                src={profile.cvPdfUrl}
+                title={`${profile.name} Curriculum Vitae`}
                 className="w-full flex-1 bg-white"
               />
             </motion.div>

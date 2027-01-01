@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar, Globe2, MapPin, Mic2, Sparkles } from 'lucide-react';
-import { GLOBE_PINS, INTERNATIONAL_EVENTS, OTHER_EVENTS, TALKS } from '../data/cvData';
+import { Calendar, Globe2, MapPin, Mic2, Sparkles, Trash2 } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
+import { GLOBE_PINS } from '../data/cvData';
 import type { GlobePin } from '../types/cv';
+import { EditableText } from './Editable';
 import { SectionHeading } from './ParallaxUI';
 import { ResearchGlobe } from './ResearchGlobe';
 
@@ -13,6 +15,9 @@ interface GlobalPresenceSectionProps {
 type TabKey = 'talks' | 'international' | 'other';
 
 export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionProps) {
+  const { data, isEditing, updateData } = usePortfolio();
+  const { talks, internationalEvents, otherEvents, headings } = data;
+
   const [selectedPinId, setSelectedPinId] = useState<string>('pin-hefei');
   const [activeTab, setActiveTab] = useState<TabKey>('talks');
 
@@ -30,10 +35,39 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
       <div className="max-w-7xl mx-auto">
         <div className="w-full lg:w-[58%] space-y-8">
           <SectionHeading
-            eyebrow="05 · Global Footprint"
-            title="International Events,"
-            italicAccent="Talks & Lectures"
-            description="Explore an interactive 3D orbit of collaborations, postdoctoral research, and in-person presentations across China, India, Italy, Norway, Egypt, Thailand, and Vietnam."
+            eyebrow={
+              <EditableText
+                value={headings.globalEyebrow}
+                onSave={(v) =>
+                  updateData((p) => ({ ...p, headings: { ...p.headings, globalEyebrow: v } }))
+                }
+              />
+            }
+            title={
+              <EditableText
+                value={headings.globalTitle}
+                onSave={(v) =>
+                  updateData((p) => ({ ...p, headings: { ...p.headings, globalTitle: v } }))
+                }
+              />
+            }
+            italicAccent={
+              <EditableText
+                value={headings.globalAccent}
+                onSave={(v) =>
+                  updateData((p) => ({ ...p, headings: { ...p.headings, globalAccent: v } }))
+                }
+              />
+            }
+            description={
+              <EditableText
+                value={headings.globalDesc}
+                multiline
+                onSave={(v) =>
+                  updateData((p) => ({ ...p, headings: { ...p.headings, globalDesc: v } }))
+                }
+              />
+            }
           />
 
           {/* Interactive 3D Globe */}
@@ -49,15 +83,15 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
           <div>
             <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-full border border-white/12 bg-obsidian/70 backdrop-blur-md mb-6">
               {[
-                { key: 'talks' as const, label: `Talks & Posters (${TALKS.length})`, Icon: Mic2 },
+                { key: 'talks' as const, label: `Talks & Posters (${talks.length})`, Icon: Mic2 },
                 {
                   key: 'international' as const,
-                  label: `International (${INTERNATIONAL_EVENTS.length})`,
+                  label: `International (${internationalEvents.length})`,
                   Icon: Globe2,
                 },
                 {
                   key: 'other' as const,
-                  label: `Other Events (${OTHER_EVENTS.length})`,
+                  label: `Other Events (${otherEvents.length})`,
                   Icon: Sparkles,
                 },
               ].map(({ key, label, Icon }) => {
@@ -98,7 +132,7 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                   <p className="inline-block font-mono text-[10.5px] uppercase tracking-[0.16em] text-starlight/85 bg-obsidian/75 border border-white/10 px-3 py-1 rounded-full backdrop-blur-sm mb-2">
                     Talk / Presentation [In-Person]
                   </p>
-                  {TALKS.map((talk) => (
+                  {talks.map((talk) => (
                     <article
                       key={talk.id}
                       className="cosmic-panel cosmic-panel-hover rounded-2xl p-5"
@@ -115,15 +149,80 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                         >
                           {talk.type}
                         </span>
-                        <span className="font-mono text-[11px] text-gold-300">{talk.year}</span>
+                        <div className="flex items-center gap-2">
+                          <EditableText
+                            value={String(talk.year)}
+                            onSave={(v) => {
+                              const n = parseInt(v, 10);
+                              if (!Number.isNaN(n)) {
+                                updateData((p) => ({
+                                  ...p,
+                                  talks: p.talks.map((t) =>
+                                    t.id === talk.id ? { ...t, year: n } : t
+                                  ),
+                                }));
+                              }
+                            }}
+                            className="font-mono text-[11px] text-gold-300"
+                          />
+                          {isEditing && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateData((p) => ({
+                                  ...p,
+                                  talks: p.talks.filter((t) => t.id !== talk.id),
+                                }))
+                              }
+                              className="p-1 rounded-md border border-rose-400/30 text-rose-300 hover:bg-rose-500/15"
+                              title="Delete talk"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <h3 className="text-base font-medium text-starlight leading-snug">
-                        “{talk.title}”
+                        “
+                        <EditableText
+                          value={talk.title}
+                          onSave={(v) =>
+                            updateData((p) => ({
+                              ...p,
+                              talks: p.talks.map((t) =>
+                                t.id === talk.id ? { ...t, title: v } : t
+                              ),
+                            }))
+                          }
+                        />
+                        ”
                       </h3>
-                      <p className="text-xs sm:text-sm text-nebula mt-1.5">{talk.event}</p>
+                      <EditableText
+                        as="p"
+                        value={talk.event}
+                        onSave={(v) =>
+                          updateData((p) => ({
+                            ...p,
+                            talks: p.talks.map((t) =>
+                              t.id === talk.id ? { ...t, event: v } : t
+                            ),
+                          }))
+                        }
+                        className="text-xs sm:text-sm text-nebula mt-1.5 block"
+                      />
                       <p className="inline-flex items-center gap-1.5 text-xs text-cosmos-300/90 mt-2">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
-                        <span>{talk.venue}</span>
+                        <EditableText
+                          value={talk.venue}
+                          onSave={(v) =>
+                            updateData((p) => ({
+                              ...p,
+                              talks: p.talks.map((t) =>
+                                t.id === talk.id ? { ...t, venue: v } : t
+                              ),
+                            }))
+                          }
+                        />
                       </p>
                     </article>
                   ))}
@@ -142,14 +241,24 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-nebula mb-2">
                     Participation in International Events [In-Person] — Click card to orbit globe
                   </p>
-                  {INTERNATIONAL_EVENTS.map((ev) => {
-                    const isFocused = selectedPinId === GLOBE_PINS.find((p) => p.city === ev.city)?.id;
+                  {internationalEvents.map((ev) => {
+                    const isFocused =
+                      selectedPinId === GLOBE_PINS.find((p) => p.city === ev.city)?.id;
                     return (
-                      <button
+                      <div
                         key={ev.id}
-                        type="button"
-                        onClick={() => focusCity(ev.city)}
-                        className={`w-full text-left cosmic-panel cosmic-panel-hover rounded-2xl p-5 transition-all ${
+                        role={isEditing ? undefined : 'button'}
+                        tabIndex={isEditing ? undefined : 0}
+                        onClick={() => {
+                          if (!isEditing) focusCity(ev.city);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!isEditing && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            focusCity(ev.city);
+                          }
+                        }}
+                        className={`w-full text-left cosmic-panel cosmic-panel-hover rounded-2xl p-5 cursor-pointer transition-all ${
                           isFocused ? 'border-gold-400/55 ring-1 ring-gold-400/30' : ''
                         }`}
                       >
@@ -157,15 +266,68 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                           <span className="font-mono text-[10.5px] uppercase tracking-wider text-cosmos-300">
                             {ev.city}, {ev.country}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-gold-300">
-                            <Calendar className="w-3 h-3" /> {ev.dates}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-gold-300">
+                              <Calendar className="w-3 h-3" />{' '}
+                              <EditableText
+                                value={ev.dates}
+                                onSave={(v) =>
+                                  updateData((p) => ({
+                                    ...p,
+                                    internationalEvents: p.internationalEvents.map((x) =>
+                                      x.id === ev.id ? { ...x, dates: v } : x
+                                    ),
+                                  }))
+                                }
+                              />
+                            </span>
+                            {isEditing && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateData((p) => ({
+                                    ...p,
+                                    internationalEvents: p.internationalEvents.filter(
+                                      (x) => x.id !== ev.id
+                                    ),
+                                  }));
+                                }}
+                                className="p-1 rounded-md border border-rose-400/30 text-rose-300 hover:bg-rose-500/15"
+                                title="Delete event"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <h3 className="text-base font-medium text-starlight leading-snug">
-                          {ev.title}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-nebula mt-1.5">{ev.venue}</p>
-                      </button>
+                        <EditableText
+                          as="h3"
+                          value={ev.title}
+                          onSave={(v) =>
+                            updateData((p) => ({
+                              ...p,
+                              internationalEvents: p.internationalEvents.map((x) =>
+                                x.id === ev.id ? { ...x, title: v } : x
+                              ),
+                            }))
+                          }
+                          className="text-base font-medium text-starlight leading-snug block"
+                        />
+                        <EditableText
+                          as="p"
+                          value={ev.venue}
+                          onSave={(v) =>
+                            updateData((p) => ({
+                              ...p,
+                              internationalEvents: p.internationalEvents.map((x) =>
+                                x.id === ev.id ? { ...x, venue: v } : x
+                              ),
+                            }))
+                          }
+                          className="text-xs sm:text-sm text-nebula mt-1.5 block"
+                        />
+                      </div>
                     );
                   })}
                 </motion.div>
@@ -183,7 +345,7 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-nebula mb-2">
                     Workshops, Annual Conferences &amp; Webinars
                   </p>
-                  {OTHER_EVENTS.map((ev) => (
+                  {otherEvents.map((ev) => (
                     <article
                       key={ev.id}
                       className="cosmic-panel cosmic-panel-hover rounded-2xl p-5"
@@ -192,12 +354,65 @@ export function GlobalPresenceSection({ motionEnabled }: GlobalPresenceSectionPr
                         <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/15 bg-white/[0.03] text-nebula">
                           {ev.inPerson ? 'In-Person' : 'Workshop / Webinar'}
                         </span>
-                        <span className="font-mono text-[11px] text-gold-300">{ev.year}</span>
+                        <div className="flex items-center gap-2">
+                          <EditableText
+                            value={String(ev.year)}
+                            onSave={(v) => {
+                              const n = parseInt(v, 10);
+                              if (!Number.isNaN(n)) {
+                                updateData((p) => ({
+                                  ...p,
+                                  otherEvents: p.otherEvents.map((x) =>
+                                    x.id === ev.id ? { ...x, year: n } : x
+                                  ),
+                                }));
+                              }
+                            }}
+                            className="font-mono text-[11px] text-gold-300"
+                          />
+                          {isEditing && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateData((p) => ({
+                                  ...p,
+                                  otherEvents: p.otherEvents.filter((x) => x.id !== ev.id),
+                                }))
+                              }
+                              className="p-1 rounded-md border border-rose-400/30 text-rose-300 hover:bg-rose-500/15"
+                              title="Delete event"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <h3 className="text-base font-medium text-starlight leading-snug">
-                        {ev.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-nebula mt-1">{ev.venue}</p>
+                      <EditableText
+                        as="h3"
+                        value={ev.title}
+                        onSave={(v) =>
+                          updateData((p) => ({
+                            ...p,
+                            otherEvents: p.otherEvents.map((x) =>
+                              x.id === ev.id ? { ...x, title: v } : x
+                            ),
+                          }))
+                        }
+                        className="text-base font-medium text-starlight leading-snug block"
+                      />
+                      <EditableText
+                        as="p"
+                        value={ev.venue}
+                        onSave={(v) =>
+                          updateData((p) => ({
+                            ...p,
+                            otherEvents: p.otherEvents.map((x) =>
+                              x.id === ev.id ? { ...x, venue: v } : x
+                            ),
+                          }))
+                        }
+                        className="text-xs sm:text-sm text-nebula mt-1 block"
+                      />
                     </article>
                   ))}
                 </motion.div>

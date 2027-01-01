@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useInView, useScroll, useSpring, useTransform } from 'framer-motion';
 
 interface SectionHeadingProps {
-  eyebrow: string;
-  title: string;
-  italicAccent?: string;
-  description?: string;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  italicAccent?: ReactNode;
+  description?: ReactNode;
   align?: 'left' | 'center';
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Download, Menu, Pause, Play, X } from 'lucide-react';
-import { PROFILE } from '../data/cvData';
+import { usePortfolio } from '../context/PortfolioContext';
 
 interface NavbarProps {
   activeSection: string;
@@ -21,8 +21,10 @@ const NAV_ITEMS = [
 ];
 
 export function Navbar({ activeSection, motionEnabled, onToggleMotion }: NavbarProps) {
+  const { data } = usePortfolio();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const displayName = data.profile.name.replace(/^Dr\.\s+/i, '');
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -48,14 +50,14 @@ export function Navbar({ activeSection, motionEnabled, onToggleMotion }: NavbarP
         >
           <span className="relative w-9 h-9 rounded-full overflow-hidden border border-gold-400/50 bg-obsidian shadow-[0_0_16px_-4px_rgba(240,200,120,0.45)] group-hover:border-gold-300 transition-colors shrink-0">
             <img
-              src={PROFILE.photoUrl}
-              alt={PROFILE.name}
+              src={data.profile.photoUrl}
+              alt={data.profile.name}
               className="w-full h-full object-cover object-top"
             />
           </span>
           <div className="hidden sm:flex flex-col leading-none">
             <span className="font-serif text-lg tracking-tight text-starlight">
-              Sai Swagat Mishra
+              {displayName}
             </span>
             <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-nebula/80 mt-0.5">
               Cosmology · USTC
@@ -101,8 +103,8 @@ export function Navbar({ activeSection, motionEnabled, onToggleMotion }: NavbarP
           </button>
 
           <a
-            href={PROFILE.cvPdfUrl}
-            download={PROFILE.cvFileName}
+            href={data.profile.cvPdfUrl}
+            download={data.profile.cvFileName}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-gold-400 to-gold-500 text-void shadow-[0_0_24px_-6px_rgba(240,200,120,0.65)] hover:from-gold-300 hover:to-gold-400 transition-all"
           >
             <Download className="w-3.5 h-3.5" />

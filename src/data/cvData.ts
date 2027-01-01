@@ -3,7 +3,9 @@ import type {
   GlobePin,
   InternationalEvent,
   OtherEventItem,
+  PortfolioData,
   ProfileLink,
+  ProjectItem,
   Publication,
   SkillItem,
   TalkItem,
@@ -14,11 +16,17 @@ export const PROFILE = {
   name: 'Dr. Sai Swagat Mishra',
   shortName: 'S S Mishra',
   title: 'Postdoctoral Researcher',
+  heroBadge: 'Postdoctoral Researcher · USTC Hefei',
+  heroTagline: 'Cosmologist, Mathematician',
+  officeLine1: '17007, Department of Astronomy,',
+  officeLine2: 'University of Science and Technology of China',
   affiliation: 'University of Science and Technology of China',
-  department: 'Department of Astronomy',
+  department: '17007, Department of Astronomy',
   location: 'Hefei, China',
   email: 'saiswagat009@gmail.com',
+  emails: ['saiswagat009@gmail.com', 'saiswagat@ustc.edu.cn'],
   phone: '+91 7978973316',
+  phones: ['+91 7978973316', '+86 182 5693 1795'],
   doctoralAdvisor: 'Prof. Pradyumn Kumar Sahoo',
   photoUrl: './assets/profile.jpg',
   cvPdfUrl: './assets/Sai_Swagat_Mishra_CV.pdf',
@@ -217,7 +225,7 @@ export const TIMELINE: TimelineEntry[] = [
     role: 'Postdoctoral Researcher',
     period: 'Current',
     institution: 'University of Science and Technology of China (USTC)',
-    location: 'Department of Astronomy, Hefei, China',
+    location: '17007, Department of Astronomy, Hefei, China',
     category: 'appointment',
     details:
       'Conducting theoretical and observational cosmology research on modified gravity, dark energy, cosmological tensions, and gravitational-wave probes.',
@@ -983,3 +991,76 @@ export function buildBibTex(pub: Publication): string {
   url     = {https://doi.org/${pub.doi}}
 }`;
 }
+
+export const INITIAL_PROJECTS: ProjectItem[] = [];
+
+export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
+  profile: { ...PROFILE },
+  metrics: METRICS.map((m, i) => ({ ...m, id: `metric-${i + 1}` })),
+  highlights: RESEARCH_HIGHLIGHTS.map((h) => ({ ...h })),
+  interests: RESEARCH_INTERESTS.map((r) => ({ ...r })),
+  dataStack: [...DATA_STACK],
+  profileLinks: PROFILE_LINKS.map((l) => ({ ...l })),
+  publications: PUBLICATIONS.map((p) => ({ ...p, authors: [...p.authors], topics: [...p.topics] })),
+  projects: INITIAL_PROJECTS,
+  timeline: TIMELINE.map((t) => ({ ...t })),
+  skills: SKILLS.map((s) => ({ ...s })),
+  teaching: TEACHING.map((t, i) => ({
+    id: `teach-${i + 1}`,
+    institution: t.institution,
+    role: t.role,
+    courses: t.courses.map((c) => ({ ...c })),
+  })),
+  awards: AWARDS.map((a) => ({ ...a })),
+  internationalEvents: INTERNATIONAL_EVENTS.map((e) => ({ ...e })),
+  talks: TALKS.map((t) => ({ ...t })),
+  otherEvents: OTHER_EVENTS.map((e) => ({ ...e })),
+  headings: {
+    aboutEyebrow: '01 · Cosmic Profile',
+    aboutTitle: 'Bridging Geometry,',
+    aboutAccent: 'Data & the Dark Sector',
+    aboutDesc:
+      'A mathematical physicist probing alternative descriptions of gravity and observational cosmology from early-Universe nucleosynthesis to late-time acceleration.',
+    researchEyebrow: '02 · Research Pillars',
+    researchTitle: 'Frontiers of',
+    researchAccent: 'Modern Cosmology',
+    researchDesc:
+      'Select any pillar to filter matching publications below, while two primordial atoms revolve and spiral toward fusion on the right.',
+    projectsEyebrow: 'Projects & Code',
+    projectsTitle: 'Ongoing Research',
+    projectsAccent: '& Projects',
+    projectsDesc:
+      'Active research initiatives, collaborations, numerical pipelines, and open scientific tools.',
+    publicationsEyebrow: '03 · Peer-Reviewed Archive',
+    publicationsTitle: 'Selected & Complete',
+    publicationsAccent: 'Publications',
+    publicationsDesc:
+      '28 peer-reviewed articles (27 Q1 and 1 Q2), ordered by journal quality and impact as presented in the curriculum vitae. Every entry includes direct DOI access and BibTeX export.',
+    journeyEyebrow: '04 · Trajectory',
+    journeyTitle: 'Work Experience',
+    journeyAccent: '& Education',
+    journeyDesc:
+      'From foundational mathematics in Odisha and doctoral cosmology at BITS Pilani Hyderabad to postdoctoral research at USTC, Hefei.',
+    globalEyebrow: '05 · Global Footprint',
+    globalTitle: 'International Events,',
+    globalAccent: 'Talks & Lectures',
+    globalDesc:
+      'Explore an interactive 3D orbit of collaborations, postdoctoral research, and in-person presentations across China, India, Italy, Norway, Egypt, Thailand, and Vietnam.',
+    awardsEyebrow: '06 · Recognition',
+    awardsTitle: 'Achievements, Grants',
+    awardsAccent: '& Awards',
+    awardsDesc:
+      'National mathematical fellowships, competitive ranks, and international research travel sponsorships across Europe, Africa, and Asia.',
+    teachingEyebrow: '07 · Pedagogy & Craft',
+    teachingTitle: 'Teaching Experience',
+    teachingAccent: '& Technical Skills',
+    teachingDesc:
+      'Courses instructed across pure mathematics and machine learning, alongside computational tools used for cosmological inference and symbolic tensor algebra.',
+    contactEyebrow: '08 · Connect & CV',
+    contactTitle: 'Collaborations, Talks',
+    contactAccent: '& Full Curriculum Vitae',
+    contactDesc:
+      'Open to research collaborations in theoretical cosmology, modified gravity, observational inference, seminars, and academic discussions.',
+    footerNote: 'Theoretical Cosmology Portfolio · Built with Three.js & React',
+  },
+};
