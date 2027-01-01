@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:cf": "npm run build && cf deploy ./dist",
+    "deploy:cf:dry": "npm run build && cf deploy ./dist --dry-run"
   },
   "dependencies": {
     "framer-motion": "^11.15.0",
@@ -21,6 +23,7 @@
     "@types/three": "^0.172.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "cf": "^1.4.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",

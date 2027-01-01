@@ -1,0 +1,2 @@
+# Keep /dev free of trailing slash so relative ./assets/* paths resolve from /
+/dev/ /dev 301
