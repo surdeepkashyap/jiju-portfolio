@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -10,22 +11,7 @@ import { DEFAULT_PORTFOLIO_DATA } from '../data/cvData';
 import type { PortfolioData } from '../types/cv';
 
 const STORAGE_KEY = 'ssm_portfolio_data_v1';
-const AUTH_KEY = 'ssm_dev_session_v1';
-
-// SHA-256 hashes of default starter developer credentials.
-// Change these hashes (via sha256) to update your login ID & password.
-// Starter ID: saiswagat | Starter Password: cosmos-ustc-2026
-// Note: client-side auth on static GitHub Pages is a convenience lock (no backend DB).
-const DEV_ID_HASH = 'f7ead5bff70d06bff89949ab0ad177e0577a9db5f3d5ca4e6a1f6c298607ed01';
-const DEV_PW_HASH = '9fc91082ea95cbac26fee93bf8b09ab881f75a8ab785236a2ca742003e986a8b';
-
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
+const SAVE_DEBOUNCE_MS = 400;
 
 function isDevUrl(): boolean {
   const path = window.location.pathname.replace(/\/+$/, '');
@@ -40,27 +26,41 @@ function isDevUrl(): boolean {
   );
 }
 
-function loadSavedData(): PortfolioData {
+function mergePortfolioData(parsed: Partial<PortfolioData> | null | undefined): PortfolioData {
+  if (!parsed) return DEFAULT_PORTFOLIO_DATA;
+  return {
+    ...DEFAULT_PORTFOLIO_DATA,
+    ...parsed,
+    profile: {
+      ...DEFAULT_PORTFOLIO_DATA.profile,
+      ...(parsed.profile ?? {}),
+    },
+    headings: {
+      ...DEFAULT_PORTFOLIO_DATA.headings,
+      ...(parsed.headings ?? {}),
+    },
+  };
+}
+
+function loadCachedData(): PortfolioData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PORTFOLIO_DATA;
-    const parsed = JSON.parse(raw) as Partial<PortfolioData>;
-    return {
-      ...DEFAULT_PORTFOLIO_DATA,
-      ...parsed,
-      profile: {
-        ...DEFAULT_PORTFOLIO_DATA.profile,
-        ...(parsed.profile ?? {}),
-      },
-      headings: {
-        ...DEFAULT_PORTFOLIO_DATA.headings,
-        ...(parsed.headings ?? {}),
-      },
-    };
+    return mergePortfolioData(JSON.parse(raw) as Partial<PortfolioData>);
   } catch {
     return DEFAULT_PORTFOLIO_DATA;
   }
 }
+
+function formatTimeNow(): string {
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 interface PortfolioContextValue {
   data: PortfolioData;
@@ -68,12 +68,14 @@ interface PortfolioContextValue {
   isEditing: boolean;
   showDevLogin: boolean;
   lastSavedAt: string | null;
+  saveState: SaveState;
+  saveError: string | null;
   setIsEditing: (editing: boolean) => void;
   closeDevLogin: () => void;
-  login: (id: string, password: string) => Promise<boolean>;
-  logout: () => void;
+  login: (id: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
   updateData: (updater: (prev: PortfolioData) => PortfolioData) => void;
-  resetToDefaults: () => void;
+  resetToDefaults: () => Promise<void>;
   exportJson: () => void;
   importJson: (jsonText: string) => { ok: boolean; error?: string };
 }
@@ -81,17 +83,80 @@ interface PortfolioContextValue {
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<PortfolioData>(() => loadSavedData());
-  const [isDevAuthenticated, setIsDevAuthenticated] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(AUTH_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [data, setData] = useState<PortfolioData>(() => loadCachedData());
+  const [isDevAuthenticated, setIsDevAuthenticated] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [showDevLogin, setShowDevLogin] = useState<boolean>(() => isDevUrl());
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const saveTimerRef = useRef<number | null>(null);
+  const pendingDataRef = useRef<PortfolioData | null>(null);
+
+  // Cleanly load latest published data + server-verified session from Cloudflare Worker API
+  useEffect(() => {
+    let cancelled = false;
+
+    const hydrate = async () => {
+      try {
+        const [portfolioRes, sessionRes] = await Promise.all([
+          fetch('/api/portfolio', { cache: 'no-store', credentials: 'same-origin' }),
+          fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' }),
+        ]);
+
+        if (cancelled) return;
+
+        if (portfolioRes.ok) {
+          const payload = (await portfolioRes.json()) as {
+            data: Partial<PortfolioData> | null;
+            updatedAt: string | null;
+          };
+          if (payload.data) {
+            const merged = mergePortfolioData(payload.data);
+            setData(merged);
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            } catch {
+              // Ignore quota errors
+            }
+          } else {
+            // KV has no custom edits — keep source CV defaults everywhere
+            setData(DEFAULT_PORTFOLIO_DATA);
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+            } catch {
+              // Ignore
+            }
+          }
+          if (payload.updatedAt) {
+            setLastSavedAt(
+              new Date(payload.updatedAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })
+            );
+          }
+        }
+
+        if (sessionRes.ok) {
+          const session = (await sessionRes.json()) as { authenticated?: boolean };
+          if (session.authenticated) {
+            setIsDevAuthenticated(true);
+          }
+        }
+      } catch {
+        // Offline / static fallback (localStorage / DEFAULT_PORTFOLIO_DATA stays active)
+      }
+    };
+
+    void hydrate();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Also respond if user navigates via hash `#/dev` or browser back/forward
   useEffect(() => {
@@ -108,58 +173,132 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const persist = useCallback((next: PortfolioData) => {
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const pushToCloud = useCallback(async (next: PortfolioData) => {
+    setSaveState('saving');
+    setSaveError(null);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const res = await fetch('/api/portfolio', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: next }),
+      });
+
+      if (res.status === 401) {
+        setIsDevAuthenticated(false);
+        setIsEditing(false);
+        setSaveState('error');
+        setSaveError('Session expired — please sign in at /dev again.');
+        return;
+      }
+
+      if (!res.ok) {
+        const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+        setSaveState('error');
+        setSaveError(errPayload.error ?? 'Failed to publish changes.');
+        return;
+      }
+
+      const okPayload = (await res.json().catch(() => ({}))) as { updatedAt?: string };
+      setSaveState('saved');
       setLastSavedAt(
-        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        okPayload.updatedAt
+          ? new Date(okPayload.updatedAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })
+          : formatTimeNow()
       );
     } catch {
-      // Ignore quota errors
+      setSaveState('error');
+      setSaveError('Network error — saved locally in this browser only.');
     }
   }, []);
+
+  const schedulePersist = useCallback(
+    (next: PortfolioData) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore quota errors
+      }
+      pendingDataRef.current = next;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      setSaveState('saving');
+      saveTimerRef.current = window.setTimeout(() => {
+        const toSave = pendingDataRef.current;
+        pendingDataRef.current = null;
+        if (toSave) void pushToCloud(toSave);
+      }, SAVE_DEBOUNCE_MS);
+    },
+    [pushToCloud]
+  );
 
   const updateData = useCallback(
     (updater: (prev: PortfolioData) => PortfolioData) => {
       setData((prev) => {
         const next = updater(prev);
-        persist(next);
+        schedulePersist(next);
         return next;
       });
     },
-    [persist]
+    [schedulePersist]
   );
 
   const login = useCallback(async (id: string, password: string) => {
-    const [idHash, pwHash] = await Promise.all([
-      sha256Hex(id.trim()),
-      sha256Hex(password),
-    ]);
-    const valid = idHash === DEV_ID_HASH && pwHash === DEV_PW_HASH;
-    if (valid) {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id.trim(), password }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        authenticated?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.authenticated) {
+        return { ok: false, error: payload.error ?? 'Invalid Login ID or password.' };
+      }
+
       setIsDevAuthenticated(true);
       setIsEditing(true);
       setShowDevLogin(false);
-      try {
-        sessionStorage.setItem(AUTH_KEY, 'true');
-      } catch {
-        // Ignore storage errors
-      }
-      // Clean `/dev` or `?route=dev` out of address bar back to the portfolio root
+      setSaveError(null);
       const cleanPath = window.location.pathname.replace(/\/dev\/?$/, '/');
       window.history.replaceState({}, '', cleanPath);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach server. Please try again.' };
     }
-    return valid;
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch {
+      // Proceed with local sign-out even if network drops
+    }
     setIsDevAuthenticated(false);
     setIsEditing(false);
-    try {
-      sessionStorage.removeItem(AUTH_KEY);
-    } catch {
-      // Ignore
-    }
+    setSaveState('idle');
+    setSaveError(null);
   }, []);
 
   const closeDevLogin = useCallback(() => {
@@ -168,13 +307,35 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     window.history.replaceState({}, '', cleanPath);
   }, []);
 
-  const resetToDefaults = useCallback(() => {
+  const resetToDefaults = useCallback(async () => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      pendingDataRef.current = null;
+    }
+    setSaveState('saving');
+    setSaveError(null);
     setData(DEFAULT_PORTFOLIO_DATA);
     try {
       localStorage.removeItem(STORAGE_KEY);
-      setLastSavedAt(null);
     } catch {
       // Ignore
+    }
+    try {
+      const res = await fetch('/api/portfolio', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+        setSaveState('error');
+        setSaveError(errPayload.error ?? 'Failed to reset cloud data.');
+        return;
+      }
+      setLastSavedAt(null);
+      setSaveState('saved');
+    } catch {
+      setSaveState('error');
+      setSaveError('Reset locally, but could not reach Cloudflare KV.');
     }
   }, []);
 
@@ -192,26 +353,15 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     (jsonText: string) => {
       try {
         const parsed = JSON.parse(jsonText) as Partial<PortfolioData>;
-        const merged: PortfolioData = {
-          ...DEFAULT_PORTFOLIO_DATA,
-          ...parsed,
-          profile: {
-            ...DEFAULT_PORTFOLIO_DATA.profile,
-            ...(parsed.profile ?? {}),
-          },
-          headings: {
-            ...DEFAULT_PORTFOLIO_DATA.headings,
-            ...(parsed.headings ?? {}),
-          },
-        };
+        const merged = mergePortfolioData(parsed);
         setData(merged);
-        persist(merged);
+        schedulePersist(merged);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Invalid JSON file' };
       }
     },
-    [persist]
+    [schedulePersist]
   );
 
   return (
@@ -222,6 +372,8 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         isEditing,
         showDevLogin,
         lastSavedAt,
+        saveState,
+        saveError,
         setIsEditing,
         closeDevLogin,
         login,

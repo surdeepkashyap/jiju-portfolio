@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "cf workers types && tsc -b && vite build",
     "preview": "vite preview",
     "deploy:cf": "cf build && cf deploy --prebuilt",
     "deploy:cf:dry": "cf build && cf deploy --prebuilt --dry-run"

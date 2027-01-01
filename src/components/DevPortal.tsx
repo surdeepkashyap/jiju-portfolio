@@ -23,6 +23,8 @@ export function DevPortal() {
     isEditing,
     showDevLogin,
     lastSavedAt,
+    saveState,
+    saveError,
     setIsEditing,
     closeDevLogin,
     login,
@@ -76,14 +78,14 @@ export function DevPortal() {
     e.preventDefault();
     setChecking(true);
     setAuthError('');
-    const ok = await login(loginId, password);
+    const result = await login(loginId, password);
     setChecking(false);
-    if (!ok) {
-      setAuthError('Invalid Login ID or password.');
+    if (!result.ok) {
+      setAuthError(result.error ?? 'Invalid Login ID or password.');
     } else {
       setLoginId('');
       setPassword('');
-      notify('Developer mode unlocked — click Edit to change any text.');
+      notify('Developer mode unlocked — changes publish live globally.');
     }
   };
 
@@ -292,9 +294,8 @@ export function DevPortal() {
               </form>
 
               <p className="mt-4 text-[11px] text-nebula/80 leading-relaxed">
-                Static-site note: edits save locally in this browser. Use{' '}
-                <strong className="text-starlight">Export JSON</strong> inside the toolbar to publish
-                updates permanently for all visitors, or connect Supabase anytime for cloud sync.
+                Secured server-side on <strong className="text-starlight">Cloudflare Workers</strong>.
+                Edits you save publish live to <strong className="text-starlight">Cloudflare KV</strong> so every visitor sees updates immediately.
               </p>
             </motion.div>
           </motion.div>
@@ -407,9 +408,9 @@ export function DevPortal() {
             <button
               type="button"
               onClick={() => {
-                if (window.confirm('Reset all local edits back to the original CV content?')) {
-                  resetToDefaults();
-                  notify('Reset to original CV defaults');
+                if (window.confirm('Reset the live website for all visitors back to the original CV defaults?')) {
+                  void resetToDefaults();
+                  notify('Reset live site to original CV defaults');
                 }
               }}
               className="p-2 rounded-full text-nebula hover:text-rose-300 hover:bg-white/10"
@@ -422,7 +423,7 @@ export function DevPortal() {
             <button
               type="button"
               onClick={() => {
-                logout();
+                void logout();
                 notify('Signed out of developer mode');
               }}
               className="p-2 rounded-full text-nebula hover:text-starlight hover:bg-white/10"
@@ -433,11 +434,17 @@ export function DevPortal() {
             </button>
           </div>
 
-          {lastSavedAt && (
-            <span className="font-mono text-[9.5px] text-gold-300/80 pr-2">
-              Saved locally · {lastSavedAt}
+          {saveState === 'error' && saveError ? (
+            <span className="font-mono text-[9.5px] text-rose-300 pr-2">{saveError}</span>
+          ) : saveState === 'saving' ? (
+            <span className="font-mono text-[9.5px] text-cosmos-300 pr-2">
+              Publishing to Cloudflare...
             </span>
-          )}
+          ) : lastSavedAt ? (
+            <span className="font-mono text-[9.5px] text-gold-300/80 pr-2">
+              Published live · {lastSavedAt}
+            </span>
+          ) : null}
         </div>
       )}
 
